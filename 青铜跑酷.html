@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>青铜疾行 · BRONZE RELIC RUN</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23060e0a'/%3E%3Ccircle cx='16' cy='15' r='9' fill='none' stroke='%232fe09a' stroke-width='2.5'/%3E%3Ccircle cx='13' cy='14' r='1.8' fill='%232fe09a'/%3E%3Ccircle cx='19' cy='14' r='1.8' fill='%232fe09a'/%3E%3Cpath d='M12 21h8' stroke='%23e6c15a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://miaoda.feishu.cn" />
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Press+Start+2P&family=VT323&family=Noto+Sans+SC:wght@400;500;700&display=swap" />
+<style>
+/* ============================================================
+   BRONZE RELIC RUN — 三星堆 · 青铜疾行
+   与 BRONZE RELIC CLAW 共用一套数码绿 / 青铜金视觉语言
+   ============================================================ */
+:root{
+  --bg:#050d0b;
+  --panel:#0b1712;
+  --neon:#2fe09a;
+  --neon-soft:#8cf2c4;
+  --cyan:#37e0d0;
+  --gold:#e6c15a;
+  --red:#ff5a4e;
+  --text:#e3f2e8;
+  --muted:#7fa593;
+  --pixel:"Press Start 2P","Courier New",monospace;
+  --mono:"VT323","Courier New",monospace;
+  --cn:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  min-height:100vh;
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--cn);
+  background-image:
+    radial-gradient(ellipse at 50% -20%, rgba(47,224,154,.16), transparent 62%),
+    radial-gradient(ellipse at 88% 112%, rgba(55,224,208,.10), transparent 58%),
+    repeating-linear-gradient(0deg, rgba(140,242,196,.028) 0 1px, transparent 1px 4px);
+  background-attachment:fixed;
+  overflow-x:hidden;
+}
+.crt-flicker{
+  pointer-events:none;position:fixed;inset:0;z-index:60;
+  box-shadow:inset 0 0 180px rgba(0,0,0,.82);
+  animation:flicker 7s infinite;
+}
+@keyframes flicker{0%,100%{opacity:.92}49%{opacity:.92}50%{opacity:.78}51%{opacity:.95}}
+
+.app{max-width:1340px;margin:0 auto;padding:16px 16px 26px;}
+.stage{
+  position:relative;
+  width:100%;
+  aspect-ratio:16/9;
+  background:#040a08;
+  border:4px solid var(--neon);
+  border-radius:10px;
+  padding:6px;
+  box-shadow:
+    0 0 0 2px #0b2a1d,
+    0 0 18px rgba(47,224,154,.5),
+    0 0 60px rgba(47,224,154,.22),
+    inset 0 0 30px rgba(47,224,154,.14);
+}
+#game{
+  display:block;width:100%;height:100%;
+  border-radius:4px;
+  image-rendering:pixelated;
+  image-rendering:crisp-edges;
+  background:#061410;
+}
+/* 扫描线 + 暗角 */
+.scan{
+  position:absolute;inset:6px;border-radius:4px;pointer-events:none;
+  background:
+    repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%);
+  mix-blend-mode:multiply;
+  z-index:3;
+}
+
+/* ---------------- 顶部小按钮 ---------------- */
+.icon-btn{
+  position:absolute;z-index:7;top:18px;
+  width:40px;height:40px;padding:0;
+  display:grid;place-items:center;
+  font-family:var(--pixel);font-size:11px;line-height:1;
+  color:var(--neon-soft);
+  background:rgba(4,12,9,.72);
+  border:2px solid rgba(47,224,154,.55);
+  border-radius:6px;cursor:pointer;
+  transition:background .15s,border-color .15s,transform .08s;
+}
+.icon-btn:hover{background:rgba(20,58,42,.9);border-color:var(--neon);}
+.icon-btn:active{transform:translateY(2px);}
+#backBtn{left:18px;}
+#pauseBtn{right:18px;}
+
+/* ---------------- 手势状态条 ---------------- */
+.gesture-bar{
+  position:absolute;z-index:6;left:50%;bottom:14px;transform:translateX(-50%);
+  display:flex;gap:8px;padding:7px 9px;
+  background:rgba(4,12,9,.74);
+  border:2px solid rgba(47,224,154,.28);
+  border-radius:8px;
+  backdrop-filter:blur(2px);
+}
+.g-item{
+  display:flex;align-items:center;gap:7px;
+  padding:5px 10px 5px 7px;
+  border:2px solid transparent;border-radius:5px;
+  color:#6f9484;
+  transition:color .12s,border-color .12s,background .12s;
+  white-space:nowrap;
+}
+.g-item svg{width:26px;height:26px;flex:0 0 26px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;}
+.g-item .g-name{font-family:var(--pixel);font-size:9px;letter-spacing:1px;}
+.g-item .g-cn{font-size:13px;color:#9dc0af;}
+.g-item.on{
+  color:#04120d;background:var(--neon);border-color:#d6ffee;
+  box-shadow:0 0 16px rgba(47,224,154,.8);
+}
+.g-item.on .g-cn{color:#0a2a1d;}
+.g-item.fire.on{background:var(--gold);border-color:#ffeab0;box-shadow:0 0 16px rgba(230,193,90,.85);}
+.g-item.jump.on{background:var(--cyan);border-color:#c9fffb;box-shadow:0 0 16px rgba(55,224,208,.85);}
+
+/* ---------------- 摄像头小窗 ---------------- */
+.cam{
+  position:absolute;z-index:6;right:18px;bottom:14px;
+  width:168px;aspect-ratio:4/3;
+  border:2px solid rgba(47,224,154,.45);
+  border-radius:6px;overflow:hidden;
+  background:#04120d;
+  box-shadow:0 0 18px rgba(0,0,0,.6);
+  opacity:.92;
+}
+.cam.hide{display:none;}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.cam video{transform:scaleX(-1);opacity:.85;}
+.cam .cam-label{
+  position:absolute;left:6px;top:4px;z-index:2;
+  font-family:var(--pixel);font-size:7px;letter-spacing:1px;color:var(--neon);
+  text-shadow:1px 1px 0 #000;
+}
+
+/* ---------------- 遮罩 ---------------- */
+.overlay{
+  position:absolute;inset:6px;z-index:10;border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(8,32,24,.86), rgba(3,8,6,.96) 70%),
+    repeating-linear-gradient(0deg, rgba(47,224,154,.05) 0 1px, transparent 1px 5px);
+  transition:opacity .3s ease;
+  padding:22px;
+}
+.overlay.hidden{display:none;}
+.overlay-box{width:100%;max-width:760px;text-align:center;}
+
+.eyebrow{
+  font-family:var(--pixel);font-size:8px;letter-spacing:4px;color:var(--cyan);
+  opacity:.85;margin:0 0 14px;
+}
+.game-title{
+  font-family:var(--pixel);
+  font-size:clamp(20px,3.6vw,44px);
+  letter-spacing:3px;margin:0;color:var(--neon);
+  text-shadow:0 0 8px rgba(47,224,154,.9),0 0 30px rgba(47,224,154,.5),4px 4px 0 #061a12,8px 8px 0 rgba(0,0,0,.45);
+  animation:titleGlow 2.8s ease-in-out infinite;
+}
+@keyframes titleGlow{
+  0%,100%{text-shadow:0 0 8px rgba(47,224,154,.9),0 0 30px rgba(47,224,154,.5),4px 4px 0 #061a12,8px 8px 0 rgba(0,0,0,.45);}
+  50%{text-shadow:0 0 14px rgba(140,242,196,1),0 0 46px rgba(47,224,154,.85),4px 4px 0 #061a12,8px 8px 0 rgba(0,0,0,.45);}
+}
+.title-cn{
+  font-family:var(--cn);font-weight:700;
+  font-size:clamp(13px,1.5vw,17px);
+  letter-spacing:.5em;margin:12px 0 0;color:#cfe9dc;
+}
+.overlay p.lede{
+  font-size:14px;line-height:1.8;color:#9dc0af;margin:14px auto 0;max-width:520px;
+}
+.hr-dot{
+  width:64px;height:2px;margin:18px auto;background:linear-gradient(90deg,transparent,var(--neon),transparent);
+}
+
+/* 三手势教学卡 */
+.gcards{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+  margin:20px 0 4px;
+}
+.gcard{
+  border:2px solid rgba(47,224,154,.3);border-radius:8px;
+  background:rgba(9,26,20,.72);
+  padding:14px 8px 12px;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+}
+.gcard svg{width:44px;height:44px;stroke:var(--neon);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.gcard .k{font-family:var(--pixel);font-size:10px;letter-spacing:1px;color:var(--gold);}
+.gcard .d{font-size:13px;color:#cfe9dc;line-height:1.5;}
+.gcard .x{font-size:11px;color:#779c8b;line-height:1.5;}
+.gcard:nth-child(2) svg{stroke:var(--cyan);}
+.gcard:nth-child(3) svg{stroke:var(--gold);}
+
+/* 按钮 */
+.btn{
+  font-family:var(--cn);font-weight:700;
+  font-size:15px;letter-spacing:2px;
+  padding:14px 26px;border-radius:6px;cursor:pointer;
+  border:2px solid transparent;
+  transition:filter .15s,transform .08s,background .15s;
+}
+.btn:active{transform:translateY(2px);}
+.btn.primary{
+  background:var(--neon);color:#04120d;border-color:#c8ffe8;
+  box-shadow:0 5px 0 #14805a,0 0 26px rgba(47,224,154,.55);
+  font-family:var(--pixel);font-size:12px;letter-spacing:1px;
+}
+.btn.primary:hover{filter:brightness(1.08);}
+.btn.ghost{
+  background:transparent;color:var(--cyan);border-color:rgba(55,224,208,.55);
+}
+.btn.ghost:hover{background:rgba(55,224,208,.1);}
+.btn.gold{
+  background:var(--gold);color:#20180a;border-color:#ffeab0;
+  box-shadow:0 5px 0 #8a6f1f,0 0 22px rgba(230,193,90,.45);
+}
+.btn-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px;}
+
+.cam-status{
+  margin:14px 0 0;font-family:var(--mono);font-size:17px;letter-spacing:1px;color:#7fa593;min-height:22px;
+}
+.cam-status.ok{color:var(--neon);}
+.cam-status.warn{color:var(--gold);}
+
+/* 暂停 / 结束 */
+.panel-title{
+  font-family:var(--pixel);font-size:clamp(16px,2.4vw,26px);margin:0 0 6px;color:var(--gold);
+  text-shadow:3px 3px 0 #20180a;
+}
+.stats{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:26px 0 8px;
+}
+.stat{
+  border:2px solid rgba(47,224,154,.22);border-radius:8px;padding:14px 6px;background:rgba(9,26,20,.6);
+}
+.stat .v{font-family:var(--pixel);font-size:clamp(15px,2vw,22px);color:#fff;display:block;line-height:1.4;}
+.stat .l{font-size:12px;color:#7fa593;letter-spacing:2px;margin-top:6px;display:block;}
+.best-line{font-family:var(--mono);font-size:19px;color:var(--cyan);margin:10px 0 0;letter-spacing:1px;}
+
+.foot{
+  text-align:center;margin:16px 0 0;font-family:var(--mono);
+  font-size:15px;color:#456b58;letter-spacing:1px;
+}
+.foot b{color:#6f9484;font-weight:400;}
+
+/* 响应式 */
+@media (max-width:900px){
+  .app{padding:8px 8px 20px;}
+  .stage{padding:3px;border-width:3px;}
+  .scan{inset:3px;}
+  .gesture-bar{bottom:8px;gap:4px;padding:5px 6px;transform:translateX(-50%) scale(.84);transform-origin:bottom center;}
+  .cam{width:104px;right:8px;bottom:8px;}
+  .icon-btn{width:32px;height:32px;font-size:9px;top:10px;}
+  #backBtn{left:10px;}
+  #pauseBtn{right:10px;}
+  .overlay{padding:12px;}
+  .gcards{gap:6px;margin-top:12px;}
+  .gcard{padding:8px 4px 8px;}
+  .gcard svg{width:30px;height:30px;}
+  .gcard .k{font-size:8px;}
+  .gcard .d{font-size:11px;}
+  .gcard .x{display:none;}
+  .overlay p.lede{font-size:12px;line-height:1.6;margin-top:8px;}
+  .btn{font-size:13px;padding:11px 18px;}
+  .btn.primary{font-size:10px;}
+  .btn-row{margin-top:14px;gap:8px;}
+  .stats{gap:8px;margin:16px 0 6px;}
+  .stat .v{font-size:15px;}
+}
+@media (max-height:560px){
+  .overlay p.lede{display:none;}
+  .hr-dot{margin:10px auto;}
+  .gcards{margin-top:10px;}
+}
+</style>
+</head>
+<body>
+<div class="crt-flicker"></div>
+
+<div class="app">
+  <div class="stage" id="stage">
+    <canvas id="game" width="1280" height="720" aria-label="bronze relic run game"></canvas>
+    <div class="scan"></div>
+
+    <button id="backBtn" class="icon-btn" title="返回抓娃娃机" aria-label="返回抓娃娃机">&#8592;</button>
+    <button id="pauseBtn" class="icon-btn" title="暂停" aria-label="暂停">II</button>
+
+    <!-- 手势状态条 -->
+    <div class="gesture-bar" id="gestureBar">
+      <div class="g-item" id="gRun" data-g="run">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <rect x="13" y="21" width="22" height="17" rx="6"/>
+          <path d="M17 21v-3M23 21v-3M29 21v-3"/>
+          <path d="M13 27H8.5a3.4 3.4 0 0 0 0 6.8H13"/>
+          <path d="M19 38v4M29 38v4"/>
+        </svg>
+        <span class="g-name">FIST</span><span class="g-cn">握拳冲刺</span>
+      </div>
+      <div class="g-item jump" id="gJump" data-g="jump">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <rect x="14" y="26" width="20" height="13" rx="5"/>
+          <path d="M18 27V11M24 27V7M30 27V12"/>
+          <path d="M14 30H9a3.4 3.4 0 0 0 0 6.8H14"/>
+          <path d="M24 5l-2.5 3M24 5l2.5 3"/>
+        </svg>
+        <span class="g-name">PALM</span><span class="g-cn">张手跳跃</span>
+      </div>
+      <div class="g-item fire" id="gFire" data-g="fire">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <rect x="14" y="26" width="20" height="13" rx="5"/>
+          <path d="M24 27V8"/>
+          <path d="M18 27v-3M30 27v-3"/>
+          <path d="M14 30H9a3.4 3.4 0 0 0 0 6.8H14"/>
+          <path d="M24 5l-2 2.6M24 5l2 2.6"/>
+        </svg>
+        <span class="g-name">POINT</span><span class="g-cn">单指开炮</span>
+      </div>
+    </div>
+
+    <!-- 摄像头小窗 -->
+    <div class="cam" id="camWrap">
+      <video id="cam" playsinline muted></video>
+      <canvas id="camCanvas" width="320" height="240"></canvas>
+      <span class="cam-label">HAND</span>
+    </div>
+
+    <!-- 开始 -->
+    <div class="overlay" id="startOverlay">
+      <div class="overlay-box">
+        <p class="eyebrow">SANXINGDUI · HAND TRACKED RUNNER</p>
+        <h1 class="game-title">BRONZE RELIC RUN</h1>
+        <p class="title-cn">青铜疾行</p>
+        <p class="lede">抓娃娃机里的小青铜娃娃逃出来了。用手势带它穿过青铜神树下的长廊，别撞上咒符与阴面鸟。</p>
+        <div class="gcards">
+          <div class="gcard">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <rect x="13" y="21" width="22" height="17" rx="6"/>
+              <path d="M17 21v-3M23 21v-3M29 21v-3"/>
+              <path d="M13 27H8.5a3.4 3.4 0 0 0 0 6.8H13"/>
+              <path d="M19 38v4M29 38v4"/>
+            </svg>
+            <span class="k">RUN</span>
+            <span class="d">握拳不放</span>
+            <span class="x">持续冲刺，分数倍率更高</span>
+          </div>
+          <div class="gcard">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <rect x="14" y="26" width="20" height="13" rx="5"/>
+              <path d="M18 27V11M24 27V7M30 27V12"/>
+              <path d="M14 30H9a3.4 3.4 0 0 0 0 6.8H14"/>
+              <path d="M24 5l-2.5 3M24 5l2.5 3"/>
+            </svg>
+            <span class="k">JUMP</span>
+            <span class="d">张开手掌</span>
+            <span class="x">空中再张一次可二段跳</span>
+          </div>
+          <div class="gcard">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <rect x="14" y="26" width="20" height="13" rx="5"/>
+              <path d="M24 27V8"/>
+              <path d="M18 27v-3M30 27v-3"/>
+              <path d="M14 30H9a3.4 3.4 0 0 0 0 6.8H14"/>
+              <path d="M24 5l-2 2.6M24 5l2 2.6"/>
+            </svg>
+            <span class="k">FIRE</span>
+            <span class="d">食指单指</span>
+            <span class="x">发射青铜炮弹，炸开咒柱</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="startBtn" class="btn primary">▶ 开启摄像头 · 手势开跑</button>
+          <button id="keyBtn" class="btn ghost">键盘 / 鼠标模式</button>
+        </div>
+        <p id="camStatus" class="cam-status">正在连接摄像头…</p>
+      </div>
+    </div>
+
+    <!-- 暂停 -->
+    <div class="overlay hidden" id="pauseOverlay">
+      <div class="overlay-box">
+        <p class="eyebrow">PAUSED</p>
+        <h2 class="panel-title">暂停中</h2>
+        <p class="lede">比手势或按 P 继续。握拳冲刺，张手跳跃，单指开炮。</p>
+        <div class="btn-row">
+          <button id="resumeBtn" class="btn primary">继续奔跑</button>
+          <button id="pauseBackBtn" class="btn ghost">返回抓娃娃机</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结束 -->
+    <div class="overlay hidden" id="overOverlay">
+      <div class="overlay-box">
+        <p class="eyebrow">RUN ENDED</p>
+        <h2 class="panel-title" id="overTitle">被阴面吞没了</h2>
+        <div class="stats">
+          <div class="stat"><span class="v" id="ovScore">0</span><span class="l">得分</span></div>
+          <div class="stat"><span class="v" id="ovDist">0m</span><span class="l">距离</span></div>
+          <div class="stat"><span class="v" id="ovCoin">0</span><span class="l">金箔</span></div>
+        </div>
+        <p class="best-line" id="ovBest">最佳 0m</p>
+        <div class="btn-row">
+          <button id="againBtn" class="btn primary">再来一次</button>
+          <button id="overBackBtn" class="btn ghost">返回抓娃娃机</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="foot">BRONZE RELIC RUN · 手势 <b>握拳冲刺 / 张手跳跃 / 单指开炮</b> · 键盘 ↑ 跳 / J 开炮 / → 冲刺</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script>
+/* ============================================================
+   BRONZE RELIC RUN — 引擎
+   1) 音效   2) 像素角色   3) 关卡 / 物理 / 碰撞   4) 渲染
+   ============================================================ */
+
+const W = 1280, H = 720, GROUND_Y = 596, PLAYER_X = 300;
+const GRAV = 2700, JUMP_V = -1030, AIR_JUMP_V = -880;
+const BASE_SPEED = 330, BOOST_SPEED = 615;
+const U = 5;                                  // 角色像素单位
+
+const PAL = {
+  W: "#eafaf0", A: "#bfeed8", B: "#82dcb0", C: "#4fb085",
+  D: "#2f7a5c", E: "#1c4c39", K: "#0a1710",
+  G: "#f0d88a", H: "#d9b44a", I: "#a9862f",
+  red: "#ff5a4e", neon: "#2fe09a", cyan: "#37e0d0", gold: "#e6c15a"
+};
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+/* ---------------- 音效 ---------------- */
+const SFX = (function () {
+  let ac = null, muted = false;
+  function ctx() {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ac = new AC();
+    }
+    if (ac && ac.state === "suspended") ac.resume();
+    return ac;
+  }
+  function tone(f1, f2, dur, type, vol, delay) {
+    const a = ctx(); if (!a) return;
+    const t = a.currentTime + (delay || 0);
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type || "square";
+    o.frequency.setValueAtTime(f1, t);
+    if (f2 && f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+    g.gain.setValueAtTime(vol || 0.06, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol, hp) {
+    const a = ctx(); if (!a) return;
+    const len = Math.floor(a.sampleRate * dur);
+    const buf = a.createBuffer(1, len, a.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = a.createBufferSource(); s.buffer = buf;
+    const f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = hp || 1800;
+    const g = a.createGain(); g.gain.value = vol || 0.12;
+    s.connect(f); f.connect(g); g.connect(a.destination);
+    s.start();
+  }
+  return {
+    unlock() { ctx(); },
+    setMuted(m) { muted = m; },
+    muted() { return muted; },
+    jump() { if (muted) return; tone(320, 660, 0.16, "square", 0.05); },
+    doubleJump() { if (muted) return; tone(520, 900, 0.16, "triangle", 0.05); },
+    fire() { if (muted) return; tone(760, 180, 0.18, "sawtooth", 0.05); noise(0.1, 0.06, 2400); },
+    boom() { if (muted) return; noise(0.28, 0.16, 1200); tone(180, 60, 0.24, "square", 0.05); },
+    coin() { if (muted) return; tone(880, 1320, 0.08, "square", 0.045); tone(1320, 1760, 0.09, "square", 0.035, 0.06); },
+    hurt() { if (muted) return; tone(240, 80, 0.3, "sawtooth", 0.09); noise(0.18, 0.1, 900); },
+    over() { if (muted) return; [392, 330, 262, 196].forEach((f, i) => tone(f, f * 0.98, 0.28, "square", 0.07, i * 0.14)); },
+    start() { if (muted) return; [440, 554, 659, 880].forEach((f, i) => tone(f, f, 0.12, "square", 0.06, i * 0.08)); },
+    deny() { if (muted) return; tone(180, 140, 0.1, "square", 0.04); }
+  };
+})();
+
+/* ---------------- 像素工具 ---------------- */
+function px(g, x, y, w, h, c) {
+  g.fillStyle = c;
+  g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+/* ---------------- 主角：抓娃娃机里的青铜小娃娃（侧视） ----------------
+   坐标以「脚底中心」为原点，单位 U。y 向上为正。
+   ------------------------------------------------------------------ */
+const HEAD_GRID = [
+  "....MMMMMMMM....",
+  "..MMBBBBBBBBMM..",
+  ".MBBBBBBBBBBBBBM.",
+  "MBBBBBBBBBBBBBBM",
+  "MBBBGGGCCGGGBBBM",
+  "MBBBKKKCCKKKBBBM",
+  "MBBBKWKCCKWKBBBM",
+  "MBBBKKKCCKKKBBBM",
+  "MBBCCCCCCCCCCCBM",
+  "MCCCKKKKKKKKCCCM",
+  ".MCCCCCCCCCCCCM.",
+  "..MMBBBBBBBBMM..",
+  "....MMMMMMMM...."
+];
+
+function drawDoll(g, cx, footY, t, mode, flash) {
+  const X = (x) => Math.round(cx + x * U);
+  const Y = (y) => Math.round(footY - y * U);
+  const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(X(x), Y(y + h), Math.round(w * U), Math.round(h * U)); };
+
+  const bodyC = flash ? "#ffc2b6" : PAL.C;
+  const darkC = flash ? "#c25a4e" : PAL.D;
+  const liteC = flash ? "#ffe6de" : PAL.B;
+  const glowC = flash ? "#ffd8cf" : PAL.A;
+  const outlineC = flash ? "#8c3a30" : "#0b1a14";
+
+  /* 折线肢体：沿两点之间的直线分段画矩形，保持像素颗粒感 */
+  function limb(sx, sy, ex, ey, w, col) {
+    const steps = 3;
+    for (let i = 0; i < steps; i++) {
+      const x0 = lerp(sx, ex, i / steps), y0 = lerp(sy, ey, i / steps);
+      const x1 = lerp(sx, ex, (i + 1) / steps), y1 = lerp(sy, ey, (i + 1) / steps);
+      const top = Math.max(y0, y1), bot = Math.min(y0, y1);
+      px(g, X((x0 + x1) / 2 - w / 2), Y(top), w * U, Math.max(U * 0.55, (top - bot) * U), col);
+    }
+  }
+
+  /* 影子 */
+  g.fillStyle = "rgba(0,0,0,.34)";
+  g.beginPath();
+  g.ellipse(cx, footY + 3, 40, 9, 0, 0, Math.PI * 2);
+  g.fill();
+
+  let bob = 0, legA, legB, armA, armB, lean = 0;
+
+  if (mode === "jump") {
+    legA = [3.6, 5.6]; legB = [-3.2, 4.4];
+    armB = [-3.8, 11.4];
+    bob = 1.4;
+  } else if (mode === "hurt") {
+    legA = [3.4, 0.4]; legB = [-4.2, 0.2];
+    armB = [-4.6, 4.4];
+    lean = 1.4;
+  } else {
+    const fr = Math.floor(t * 8) % 4;
+    const frames = [
+      { a: [4.8, 0], b: [-4.6, 0], ab: [-3.6, 7.0], bob: 0 },
+      { a: [1.4, 3.2], b: [-1.4, 0], ab: [0.8, 7.6], bob: 1.2 },
+      { a: [-4.6, 0], b: [4.8, 0], ab: [3.4, 7.8], bob: 0 },
+      { a: [-1.4, 0], b: [1.4, 3.2], ab: [0.2, 7.2], bob: 1.2 }
+    ][fr];
+    legA = frames.a; legB = frames.b; armB = frames.ab; bob = frames.bob;
+  }
+  armA = [3.4, 7.4];
+
+  const by = bob, bx = lean;
+
+  /* 后腿 */
+  limb(-1.2 + bx, 8 + by, legB[0] * 0.9 + bx, legB[1] + by, 2.4, darkC);
+  px(g, X(legB[0] - 1.7 + bx), Y(Math.max(1.1, legB[1]) + by), 3.4 * U, 1.2 * U, darkC);
+
+  /* 后臂 */
+  limb(-2.6 + bx, 12.6 + by, armB[0] + bx, armB[1] + by, 2.2, darkC);
+  px(g, X(armB[0] - 1.1 + bx), Y(armB[1] + 1.6 + by), 2.2 * U, 2 * U, darkC);
+
+  /* 身体（比头窄，胸甲 + 金腰带） */
+  R(-3.4 + bx, 8 + by, 7, 6, bodyC);
+  R(-3.4 + bx, 8.2 + by, 7, 1, glowC);
+  R(-3.4 + bx, 11.4 + by, 1.4, 2.6, darkC);
+  R(-2.4 + bx, 10 + by, 4.4, 0.9, PAL.G);
+  R(0.4 + bx, 10.1 + by, 0.7, 0.7, PAL.I);
+  R(1.6 + bx, 12.2 + by, 1.4, 1.6, PAL.H);   /* 胸前铜片 */
+
+  /* 脖子 */
+  R(-1.1 + bx, 13.2 + by, 2.2, 1.6, darkC);
+
+  /* 前腿 */
+  limb(1.2 + bx, 8 + by, legA[0] * 0.9 + bx, legA[1] + by, 2.5, bodyC);
+  px(g, X(legA[0] - 1.7 + bx), Y(Math.max(1.1, legA[1]) + by), 3.6 * U, 1.2 * U, PAL.D);
+
+  /* ---- 头（青铜大面具：金眉、双凸目、宽嘴、翼耳） ---- */
+  const hy0 = 13.6;
+  const hx0 = -HEAD_GRID[0].length / 2;
+  /* 翼耳：先画，让面具的深色轮廓压在上面 */
+  R(-9.6 + bx, 17 + by, 1.9, 4.6, darkC);
+  R(-9.2 + bx, 17.6 + by, 1.1, 1.5, PAL.H);
+  R(7.7 + bx, 17 + by, 1.9, 4.6, darkC);
+  R(7.9 + bx, 17.6 + by, 1.1, 1.5, PAL.H);
+  for (let r = 0; r < HEAD_GRID.length; r++) {
+    const row = HEAD_GRID[r];
+    for (let c = 0; c < row.length; c++) {
+      const ch = row[c];
+      if (ch === ".") continue;
+      const col = ch === "M" ? outlineC : ch === "K" ? PAL.K : ch === "G" ? PAL.G
+        : ch === "W" ? PAL.W : ch === "B" ? liteC : ch === "A" ? glowC : bodyC;
+      px(g, X(hx0 + c + bx), Y(hy0 + (HEAD_GRID.length - r) + by), U, U, col);
+    }
+  }
+
+  /* ---- 前臂 + 青铜炮 ---- */
+  limb(2.6 + bx, 12.6 + by, armA[0] + bx, armA[1] + by, 2.3, bodyC);
+  const hx = armA[0] + bx, hy = armA[1] + by;
+  px(g, X(hx - 1.2), Y(hy + 1.8), 2.4 * U, 2 * U, liteC);
+  /* 炮身 */
+  px(g, X(hx + 0.6), Y(hy + 2.2), 6.2 * U, 2.4 * U, darkC);
+  px(g, X(hx + 0.6), Y(hy + 2.4), 6.2 * U, 0.8 * U, bodyC);
+  px(g, X(hx + 1), Y(hy + 0.6), 1.4 * U, 1.4 * U, PAL.D);      /* 握把 */
+  px(g, X(hx + 4.4), Y(hy + 2.5), 0.9 * U, 2 * U, PAL.H);      /* 金环 */
+  px(g, X(hx + 6.4), Y(hy + 2.4), 1.2 * U, 2.2 * U, PAL.G);    /* 炮口 */
+  const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 150);
+  g.globalAlpha = 0.4 + pulse * 0.55;
+  px(g, X(hx + 7.6), Y(hy + 3.4), 1.4 * U, 1.4 * U, PAL.cyan);
+  g.globalAlpha = 1;
+
+  /* 冲刺尾焰 */
+  if (mode === "boost") {
+    g.globalAlpha = 0.5;
+    for (let i = 0; i < 4; i++) {
+      px(g, cx - 34 - Math.random() * 54, footY - 28 - i * 16 + Math.random() * 6, 6 + Math.random() * 18, 3, i % 2 ? PAL.neon : PAL.cyan);
+    }
+    g.globalAlpha = 1;
+  }
+}
+
+/* ---------------- 敌人 / 道具 ---------------- */
+function drawSpike(g, x, y, w) {
+  // y = 地面
+  px(g, x - 4, y - 10, w + 8, 10, "#123a2c");
+  px(g, x - 4, y - 12, w + 8, 3, PAL.D);
+  const n = 3, sw = w / n;
+  for (let i = 0; i < n; i++) {
+    const cx = x + sw * i + sw / 2;
+    g.fillStyle = "#7a5a2a";
+    g.beginPath();
+    g.moveTo(cx - sw * 0.46, y - 10);
+    g.lineTo(cx, y - 46);
+    g.lineTo(cx + sw * 0.46, y - 10);
+    g.closePath(); g.fill();
+    g.fillStyle = "#c9a253";
+    g.beginPath();
+    g.moveTo(cx - sw * 0.2, y - 12);
+    g.lineTo(cx, y - 44);
+    g.lineTo(cx + sw * 0.2, y - 12);
+    g.closePath(); g.fill();
+    g.fillStyle = PAL.red;
+    g.fillRect(cx - 2, y - 44, 4, 4);
+  }
+}
+
+function drawPillar(g, e, t) {
+  const x = e.x, y = GROUND_Y, h = 202, w = 58;
+  px(g, x, y - h, w, h, "#1b4a38");
+  px(g, x + 4, y - h + 6, w - 8, h - 12, "#28664c");
+  px(g, x + 4, y - h + 6, 5, h - 12, "#3d8a66");
+  /* 金色环 */
+  for (let i = 0; i < 4; i++) px(g, x + 2, y - h + 18 + i * 44, w - 4, 5, i % 2 ? PAL.I : PAL.H);
+  /* 咒符 */
+  const glow = 0.55 + 0.45 * Math.sin(t * 4);
+  g.globalAlpha = glow;
+  px(g, x + w / 2 - 11, y - h + 58, 22, 22, e.hp > 1 ? PAL.red : "#ff9b52");
+  px(g, x + w / 2 - 4, y - h + 64, 8, 8, "#1a0705");
+  g.globalAlpha = 1;
+  /* 裂纹 */
+  if (e.hp <= 1) {
+    px(g, x + 12, y - h + 96, 3, 34, "#0d1f19");
+    px(g, x + 15, y - h + 124, 18, 3, "#0d1f19");
+  }
+  /* 底座 */
+  px(g, x - 6, y - 12, w + 12, 12, "#123a2c");
+}
+
+function drawBird(g, e, t) {
+  const x = e.x, y = e.y;
+  const flap = Math.sin(t * 12 + e.ph) * 6;
+  g.save();
+  g.translate(x, y);
+  /* 身体 */
+  g.fillStyle = "#1a2f3d";
+  g.beginPath();
+  g.ellipse(0, 0, 26, 17, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#26485a";
+  g.beginPath();
+  g.ellipse(-4, -4, 18, 10, 0, 0, Math.PI * 2);
+  g.fill();
+  /* 翅膀 */
+  g.fillStyle = "#10222e";
+  g.beginPath();
+  g.moveTo(-6, -2);
+  g.lineTo(-26, -18 - flap);
+  g.lineTo(-8, 4);
+  g.closePath(); g.fill();
+  g.beginPath();
+  g.moveTo(-2, -6);
+  g.lineTo(-16, -26 + flap);
+  g.lineTo(2, -8);
+  g.closePath(); g.fill();
+  /* 头 + 眼 */
+  g.fillStyle = "#1a2f3d";
+  g.beginPath(); g.arc(18, -8, 12, 0, Math.PI * 2); g.fill();
+  px(g, 22, -12, 5, 5, PAL.red);
+  px(g, 24, -11, 2, 2, "#fff0e8");
+  /* 喙 */
+  g.fillStyle = PAL.G;
+  g.beginPath();
+  g.moveTo(28, -8); g.lineTo(40, -3); g.lineTo(28, -1);
+  g.closePath(); g.fill();
+  g.restore();
+}
+
+function drawCoin(g, c, t) {
+  const s = Math.abs(Math.cos(t * 3 + c.ph));
+  const w = 8 + s * 12;
+  g.save();
+  g.translate(c.x, c.y + Math.sin(t * 3 + c.ph) * 4);
+  g.globalAlpha = 0.35;
+  g.fillStyle = PAL.gold;
+  g.beginPath(); g.arc(0, 0, 17, 0, Math.PI * 2); g.fill();
+  g.globalAlpha = 1;
+  g.fillStyle = "#7d5a18";
+  g.beginPath(); g.ellipse(0, 0, w + 2, 17, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = PAL.H;
+  g.beginPath(); g.ellipse(0, 0, w, 15, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = PAL.G;
+  g.beginPath(); g.ellipse(0, 0, Math.max(2, w - 4), 11, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#fff6cf";
+  g.beginPath(); g.ellipse(-w * 0.28, -5, Math.max(1, w * 0.3), 3.4, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#8a6420";
+  g.fillRect(-2, -3, 4, 6);
+  g.restore();
+}
+
+function drawEnergy(g, e, t) {
+  g.save();
+  g.translate(e.x, e.y + Math.sin(t * 4 + e.ph) * 5);
+  g.rotate(t * 1.4);
+  g.globalAlpha = 0.35 + 0.25 * Math.sin(t * 6);
+  g.fillStyle = PAL.cyan;
+  g.fillRect(-16, -16, 32, 32);
+  g.globalAlpha = 1;
+  g.fillStyle = PAL.cyan;
+  g.beginPath();
+  g.moveTo(0, -13); g.lineTo(11, 0); g.lineTo(0, 13); g.lineTo(-11, 0);
+  g.closePath(); g.fill();
+  g.fillStyle = "#eafffd";
+  g.beginPath();
+  g.moveTo(0, -6); g.lineTo(5, 0); g.lineTo(0, 6); g.lineTo(-5, 0);
+  g.closePath(); g.fill();
+  g.restore();
+}
+
+/* ============================================================
+   引擎主体
+   ============================================================ */
+const Engine = (function () {
+  const cv = document.getElementById("game");
+  const ctx = cv.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+
+  let state = "idle";            // idle | play | paused | over
+  let last = 0, time = 0;
+  let scrollX = 0, speed = BASE_SPEED, targetSpeed = BASE_SPEED;
+  let distance = 0, score = 0, coins = 0, hearts = 3;
+  let ammo = 3, MAX_AMMO = 3, regenT = 0, fireCd = 0;
+  let grounds = [], plats = [], ents = [], shots = [], parts = [], floats = [];
+  let genX = 0, shake = 0, hitFlash = 0, boosting = false;
+  let best = 0;
+  try { best = parseInt(localStorage.getItem("brun_best") || "0", 10) || 0; } catch (e) { best = 0; }
+
+  const player = {
+    y: GROUND_Y, vy: 0, onGround: true, airJumps: 1,
+    runT: 0, invuln: 0, hurtT: 0, dustT: 0
+  };
+
+  let startT = 0;
+
+  function playerWorldX() { return scrollX + PLAYER_X; }
+  function playerBox() {
+    const wx = playerWorldX();
+    return { x: wx - 28, y: player.y - 122, w: 56, h: 122 };
+  }
+  function boxHit(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  /* ---------------- 生成 ---------------- */
+  function addParticle(x, y, vx, vy, life, color, size) {
+    parts.push({ x, y, vx, vy, life, max: life, color, size: size || 4, g: 1 });
+  }
+
+  function dust(n) {
+    const wx = playerWorldX();
+    for (let i = 0; i < n; i++) {
+      addParticle(wx - 16 + rnd(-8, 8), player.y - 4, rnd(-160, -40), rnd(-120, -20), rnd(0.25, 0.5), i % 2 ? PAL.D : "#3c6c56", rnd(3, 6));
+    }
+  }
+  function boom(x, y) {
+    for (let i = 0; i < 26; i++) {
+      const a = rnd(0, Math.PI * 2), v = rnd(80, 460);
+      addParticle(x, y, Math.cos(a) * v, Math.sin(a) * v, rnd(0.3, 0.7), i % 3 === 0 ? PAL.gold : (i % 3 === 1 ? PAL.cyan : "#ffb45a"), rnd(3, 8));
+    }
+  }
+
+  function spawnCoins(x, runLen) {
+    const n = 4 + Math.floor(Math.random() * 3);
+    const arc = Math.random() < 0.55;
+    for (let i = 0; i < n; i++) {
+      const cx = x + i * 52;
+      if (cx > x + runLen - 120) break;
+      const cy = arc ? GROUND_Y - 120 - Math.sin((i / (n - 1)) * Math.PI) * 110 : GROUND_Y - 70;
+      ents.push({ type: "coin", x: cx, y: cy, ph: Math.random() * 6, got: false });
+    }
+  }
+
+  function spawnFeature(x, d) {
+    const r = Math.random();
+    if (d > 0.32 && r < 0.22) {
+      ents.push({ type: "pillar", x: x, hp: 2, alive: true });
+      return;
+    }
+    if (d > 0.14 && r < 0.44) {
+      ents.push({ type: "bird", x: x, y: GROUND_Y - 172, ph: Math.random() * 6, baseY: GROUND_Y - 172, alive: true });
+      return;
+    }
+    if (r < 0.62) {
+      ents.push({ type: "spike", x: x, w: 58, alive: true });
+      return;
+    }
+    if (r < 0.78) {
+      ents.push({ type: "energy", x: x, y: GROUND_Y - 96, ph: Math.random() * 6, alive: true });
+      return;
+    }
+    ents.push({ type: "spike", x: x, w: 58, alive: true });
+  }
+
+  function ensureWorld() {
+    while (genX < scrollX + W * 1.8) {
+      const d = clamp(distance / 900, 0, 1);
+      const runLen = rnd(460, 820) - d * 90;
+      grounds.push({ x1: genX, x2: genX + runLen });
+
+      if (runLen > 560 && Math.random() < 0.4) {
+        const pw = rnd(150, 250);
+        const px1 = genX + rnd(120, Math.max(140, runLen - pw - 160));
+        const py = GROUND_Y - (140 + Math.random() * 130);
+        plats.push({ x1: px1, x2: px1 + pw, y: py });
+        for (let i = 0; i < 3; i++) ents.push({ type: "coin", x: px1 + 40 + i * 56, y: py - 52, ph: Math.random() * 6, got: false });
+      }
+
+      if (distance > 22) {
+        const fx = genX + rnd(180, Math.max(200, runLen - 180));
+        spawnFeature(fx, d);
+      }
+      if (Math.random() < 0.78) spawnCoins(genX + rnd(90, 200), runLen);
+
+      genX += runLen;
+      genX += rnd(68, 96 + d * 58);
+    }
+  }
+
+  function groundAt(wx) {
+    for (let i = 0; i < grounds.length; i++) {
+      if (wx >= grounds[i].x1 && wx <= grounds[i].x2) return true;
+    }
+    return false;
+  }
+
+  /* ---------------- 操作 ---------------- */
+  function jump() {
+    if (state !== "play") return;
+    const coyote = player.onGround;
+    if (coyote) {
+      player.vy = JUMP_V;
+      player.onGround = false;
+      player.airJumps = 1;
+      SFX.jump();
+      dust(7);
+    } else if (player.airJumps > 0) {
+      player.airJumps--;
+      player.vy = AIR_JUMP_V;
+      SFX.doubleJump();
+      boom(playerWorldX(), player.y - 30);
+    } else return;
+  }
+
+  function fire() {
+    if (state !== "play") return;
+    if (fireCd > 0) return;
+    if (ammo <= 0) { SFX.deny(); floats.push({ text: "能量不足", x: playerWorldX() + 20, y: player.y - 120, life: 0.8, max: 0.8, color: PAL.red, size: 18 }); return; }
+    ammo--;
+    fireCd = 0.26;
+    shots.push({ x: playerWorldX() + 26, y: player.y - 74, vx: 1180, life: 0.85, r: 11, ph: 0 });
+    SFX.fire();
+    shake = Math.max(shake, 4);
+  }
+
+  function setBoost(on) {
+    boosting = !!on;
+  }
+
+  function hurt(srcX) {
+    if (player.invuln > 0 || state !== "play") return;
+    hearts--;
+    player.invuln = 1.7;
+    player.hurtT = 0.35;
+    hitFlash = 0.4;
+    shake = 16;
+    SFX.hurt();
+    player.vy = -420;
+    player.onGround = false;
+    player.airJumps = 0;
+    if (srcX != null) {
+      for (let i = 0; i < 10; i++) addParticle(playerWorldX() - 10, player.y - 50, rnd(-240, -60), rnd(-180, 80), rnd(0.2, 0.5), PAL.red, rnd(3, 6));
+    }
+    if (hearts <= 0) gameOver();
+  }
+
+  function fallInPit() {
+    hearts--;
+    player.invuln = 1.9;
+    hitFlash = 0.45;
+    shake = 18;
+    SFX.hurt();
+    /* 落到下一段地面 */
+    const wx = playerWorldX();
+    let seg = null;
+    for (let i = 0; i < grounds.length; i++) {
+      if (grounds[i].x1 > wx + 20) { seg = grounds[i]; break; }
+    }
+    if (seg) scrollX = seg.x1 - PLAYER_X + 70;
+    player.y = GROUND_Y - 260;
+    player.vy = 0;
+    player.onGround = false;
+    player.airJumps = 1;
+    if (hearts <= 0) gameOver();
+  }
+
+  /* ---------------- 更新 ---------------- */
+  function update(dt) {
+    time += dt;
+    if (fireCd > 0) fireCd -= dt;
+    if (shake > 0) shake = Math.max(0, shake - dt * 42);
+    if (hitFlash > 0) hitFlash = Math.max(0, hitFlash - dt);
+    if (player.invuln > 0) player.invuln -= dt;
+    if (player.hurtT > 0) player.hurtT -= dt;
+
+    targetSpeed = boosting ? BOOST_SPEED : BASE_SPEED;
+    if (player.hurtT > 0) targetSpeed *= 0.62;
+    speed = lerp(speed, targetSpeed, clamp(dt * 4.2, 0, 1));
+
+    if (state === "play") {
+      scrollX += speed * dt;
+      distance = Math.max(distance, scrollX / 40);
+      score = Math.max(score, Math.floor(distance) * (boosting ? 2 : 1) + coins * 30);
+    }
+
+    /* 能量回复 */
+    if (ammo < MAX_AMMO) {
+      regenT += dt;
+      if (regenT > 2.4) { regenT = 0; ammo++; }
+    } else regenT = 0;
+
+    /* 玩家物理 */
+    if (state === "play") {
+      const prevY = player.y;
+      player.vy += GRAV * dt;
+      player.y += player.vy * dt;
+      const wx = playerWorldX();
+
+      let land = null;
+      if (player.vy >= 0) {
+        if (groundAt(wx) && prevY <= GROUND_Y + 2 && player.y >= GROUND_Y) land = GROUND_Y;
+        for (let i = 0; i < plats.length; i++) {
+          const p = plats[i];
+          if (wx > p.x1 + 6 && wx < p.x2 - 6 && prevY <= p.y + 2 && player.y >= p.y) {
+            land = land === null ? p.y : Math.min(land, p.y);
+          }
+        }
+      }
+      if (land !== null) {
+        player.y = land;
+        player.vy = 0;
+        if (!player.onGround) { player.onGround = true; player.airJumps = 1; dust(5); }
+      } else {
+        if (player.onGround && player.vy > 0) player.onGround = false;
+      }
+
+      /* 站在平台上跑出边缘 -> 下落 */
+      if (player.onGround) {
+        const onG = Math.abs(player.y - GROUND_Y) < 1.5 && groundAt(wx);
+        const onP = plats.some((p) => Math.abs(player.y - p.y) < 1.5 && wx >= p.x1 && wx <= p.x2);
+        if (!onG && !onP) { player.onGround = false; player.vy = 0; player.airJumps = 1; }
+      }
+
+      if (player.y > H + 140) fallInPit();
+
+      player.runT += dt * (player.onGround ? (0.6 + speed / 520) : 0.3);
+
+      /* 跑动扬尘 */
+      if (player.onGround) {
+        player.dustT -= dt;
+        if (player.dustT <= 0) {
+          player.dustT = boosting ? 0.05 : 0.11;
+          addParticle(playerWorldX() - 22, player.y - 3, rnd(-220, -60), rnd(-90, -10), rnd(0.2, 0.42), "#2c5a46", rnd(3, 6));
+        }
+      }
+
+      /* 生成 + 碰撞 */
+      ensureWorld();
+      collide();
+    }
+
+    /* 子弹 */
+    for (let i = shots.length - 1; i >= 0; i--) {
+      const s = shots[i];
+      s.x += s.vx * dt;
+      s.life -= dt;
+      s.ph += dt;
+      if (Math.random() < 0.7) addParticle(s.x - 10, s.y, rnd(-60, 20), rnd(-40, 40), 0.25, PAL.cyan, rnd(2, 5));
+      let dead = s.life <= 0;
+      if (!dead) {
+        for (const e of ents) {
+          if (!e.alive || e.got) continue;
+          if (e.type !== "pillar" && e.type !== "bird") continue;
+          const b = entBox(e);
+          if (s.x > b.x && s.x < b.x + b.w && s.y > b.y && s.y < b.y + b.h) {
+            hitEnemy(e, s.x, s.y);
+            dead = true;
+            break;
+          }
+        }
+      }
+      if (dead) shots.splice(i, 1);
+    }
+
+    /* 实体 */
+    for (let i = ents.length - 1; i >= 0; i--) {
+      const e = ents[i];
+      if (e.type === "bird") {
+        e.x -= (speed * 0.18) * dt;
+        e.y = e.baseY + Math.sin(time * 2.2 + e.ph) * 26;
+      }
+      if (e.x < scrollX - 260 || e.got) ents.splice(i, 1);
+    }
+
+    /* 粒子 / 飘字 */
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 900 * dt * p.g;
+      p.vx *= 0.98;
+      if (p.life <= 0) parts.splice(i, 1);
+    }
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i];
+      f.life -= dt;
+      f.y -= 46 * dt;
+      if (f.life <= 0) floats.splice(i, 1);
+    }
+
+    /* 清理旧地面 */
+    if (grounds.length > 60) grounds = grounds.filter((g) => g.x2 > scrollX - 900);
+    if (plats.length > 40) plats = plats.filter((p) => p.x2 > scrollX - 900);
+  }
+
+  function entBox(e) {
+    if (e.type === "spike") return { x: e.x + 4, y: GROUND_Y - 48, w: e.w - 8, h: 48 };
+    if (e.type === "pillar") return { x: e.x + 4, y: GROUND_Y - 202, w: 50, h: 202 };
+    if (e.type === "bird") return { x: e.x - 26, y: e.y - 22, w: 62, h: 44 };
+    return { x: 0, y: 0, w: 0, h: 0 };
+  }
+
+  function hitEnemy(e, hx, hy) {
+    if (e.type === "bird") {
+      e.alive = false;
+      boom(hx, hy);
+      SFX.boom();
+      score += 120;
+      floats.push({ text: "+120", x: hx, y: hy - 10, life: 0.8, max: 0.8, color: PAL.cyan, size: 20 });
+    } else if (e.type === "pillar") {
+      e.hp--;
+      boom(hx, hy);
+      SFX.boom();
+      if (e.hp <= 0) {
+        e.alive = false;
+        score += 200;
+        floats.push({ text: "咒柱破碎 +200", x: e.x + 20, y: GROUND_Y - 160, life: 1.1, max: 1.1, color: PAL.gold, size: 20 });
+        for (let i = 0; i < 16; i++) addParticle(e.x + rnd(4, 54), GROUND_Y - rnd(20, 180), rnd(-220, 220), rnd(-320, -40), rnd(0.4, 0.9), "#3d8a66", rnd(4, 9));
+      }
+    }
+  }
+
+  function collide() {
+    if (player.invuln > 0) {
+      /* 无敌时只吃金币 */
+      collectItems();
+      return;
+    }
+    const pb = playerBox();
+    for (const e of ents) {
+      if (!e.alive || e.got) continue;
+      if (e.type === "spike" || e.type === "pillar" || e.type === "bird") {
+        if (boxHit(pb, entBox(e))) {
+          hurt(e.x);
+          if (e.type === "pillar") e.alive = false;
+          if (e.type === "bird") e.alive = false;
+          return;
+        }
+      }
+    }
+    collectItems();
+  }
+
+  function collectItems() {
+    const pb = playerBox();
+    for (const e of ents) {
+      if (e.got) continue;
+      if (e.type === "coin") {
+        if (e.x > pb.x - 14 && e.x < pb.x + pb.w + 14 && e.y > pb.y - 16 && e.y < pb.y + pb.h + 16) {
+          e.got = true;
+          coins++;
+          score += 30;
+          SFX.coin();
+          for (let i = 0; i < 8; i++) addParticle(e.x, e.y, rnd(-140, 140), rnd(-220, -40), rnd(0.25, 0.5), PAL.gold, rnd(2, 5));
+        }
+      } else if (e.type === "energy") {
+        if (e.x > pb.x - 20 && e.x < pb.x + pb.w + 20 && e.y > pb.y - 20 && e.y < pb.y + pb.h + 20) {
+          e.got = true;
+          ammo = Math.min(MAX_AMMO, ammo + 1);
+          SFX.coin();
+          floats.push({ text: "+1 炮弹", x: e.x, y: e.y - 10, life: 0.8, max: 0.8, color: PAL.cyan, size: 18 });
+        }
+      }
+    }
+    ents = ents.filter((e) => !e.got);
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function drawBackground() {
+    const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y + 20);
+    sky.addColorStop(0, "#03141b");
+    sky.addColorStop(0.34, "#072830");
+    sky.addColorStop(0.7, "#0b3d3d");
+    sky.addColorStop(1, "#10473f");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    /* 地平线辉光 */
+    const hz = ctx.createRadialGradient(W * 0.6, GROUND_Y - 30, 30, W * 0.6, GROUND_Y - 30, 620);
+    hz.addColorStop(0, "rgba(47,224,154,.12)");
+    hz.addColorStop(0.55, "rgba(55,224,208,.05)");
+    hz.addColorStop(1, "rgba(47,224,154,0)");
+    ctx.fillStyle = hz;
+    ctx.fillRect(0, 0, W, GROUND_Y + 20);
+
+    /* 太阳轮（远景光轮） */
+    const rx = 960 - scrollX * 0.04, ry = 182;
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    ctx.strokeStyle = PAL.neon;
+    ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.arc(rx, ry, 152, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 0.18;
+    ctx.lineWidth = 5;
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + 0.3;
+      ctx.beginPath();
+      ctx.moveTo(rx + Math.cos(a) * 42, ry + Math.sin(a) * 42);
+      ctx.lineTo(rx + Math.cos(a) * 150, ry + Math.sin(a) * 150);
+      ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(rx, ry, 42, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    /* 洞穴巨柱：三层视差（上窄下宽的岩柱，柱面有体积渐变） */
+    const layers = [
+      { par: 0.10, step: 268, w: 176, col: "#0c3b40", hi: "#155a5c", a: 0.42 },
+      { par: 0.24, step: 352, w: 168, col: "#08292e", hi: "#0f4548", a: 0.78 },
+      { par: 0.42, step: 452, w: 236, col: "#041a1e", hi: "#072a2c", a: 1 }
+    ];
+    for (let L = 0; L < layers.length; L++) {
+      const ly = layers[L];
+      const off = -((scrollX * ly.par) % ly.step);
+      const base = Math.floor((scrollX * ly.par) / ly.step);
+      ctx.globalAlpha = ly.a;
+      for (let i = -1; i < W / ly.step + 2; i++) {
+        const k = i + base;
+        const sd = Math.abs(Math.sin(k * 7.13 + L * 3.7) * 31241.7) % 1;
+        const w = ly.w * (0.74 + sd * 0.62);
+        const x = off + i * ly.step + sd * 60;
+        const g = ctx.createLinearGradient(x, 0, x + w, 0);
+        g.addColorStop(0, ly.col);
+        g.addColorStop(0.34, ly.hi);
+        g.addColorStop(0.72, ly.col);
+        g.addColorStop(1, ly.col);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(x + w * 0.2, 18);
+        ctx.lineTo(x + w * 0.8, 18);
+        ctx.lineTo(x + w, GROUND_Y + 8);
+        ctx.lineTo(x, GROUND_Y + 8);
+        ctx.closePath();
+        ctx.fill();
+        /* 柱端的一点苔光 */
+        ctx.fillStyle = "rgba(47,224,154,.07)";
+        ctx.fillRect(x + w * 0.22, 18, w * 0.56, 5);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    /* 中景神树剪影 */
+    ctx.globalAlpha = 0.92;
+    const treeStep = 548;
+    const toff = -((scrollX * 0.55) % treeStep);
+    for (let i = -1; i < W / treeStep + 2; i++) {
+      drawTree(toff + i * treeStep + 170, GROUND_Y + 26, 1 + ((i * 7) % 3) * 0.12);
+    }
+    ctx.globalAlpha = 1;
+
+    /* 洞穴顶：钟乳石（近景剪影，压住画面上缘） */
+    const cStep = 126;
+    const cOff = (scrollX * 0.28) % cStep;
+    const cBase = Math.floor((scrollX * 0.28) / cStep);
+    ctx.fillStyle = "#03151a";
+    ctx.fillRect(0, 0, W, 34);
+    for (let i = -1; i < W / cStep + 2; i++) {
+      const k = i + cBase;
+      const seed = Math.abs(Math.sin(k * 12.9898) * 43758.5453) % 1;
+      const h = 46 + seed * 104;
+      const x = i * cStep - cOff + 40;
+      ctx.beginPath();
+      ctx.moveTo(x - 64, 24);
+      ctx.lineTo(x - 16, 24 + h * 0.42);
+      ctx.lineTo(x, 24 + h);
+      ctx.lineTo(x + 18, 24 + h * 0.38);
+      ctx.lineTo(x + 64, 24);
+      ctx.closePath();
+      ctx.fill();
+      /* 尖端的一点铜绿反光 */
+      ctx.fillStyle = "rgba(47,224,154,.22)";
+      ctx.fillRect(x - 2, 24 + h - 6, 4, 6);
+      ctx.fillStyle = "#03151a";
+    }
+
+    /* 萤火 */
+    for (let i = 0; i < 26; i++) {
+      const x = ((i * 173 - scrollX * 0.5 + 3000) % (W + 200)) - 100;
+      const y = 130 + ((i * 97) % 400) + Math.sin(time * 0.9 + i) * 14;
+      const a = 0.18 + 0.3 * (0.5 + 0.5 * Math.sin(time * 2 + i * 1.7));
+      ctx.globalAlpha = a;
+      ctx.fillStyle = PAL.neon_soft || "#8cf2c4";
+      ctx.fillRect(x, y, 3, 3);
+    }
+    ctx.globalAlpha = 1;
+
+    /* 雾带 */
+    const fog = ctx.createLinearGradient(0, GROUND_Y - 250, 0, GROUND_Y + 6);
+    fog.addColorStop(0, "rgba(47,224,154,0)");
+    fog.addColorStop(0.6, "rgba(47,224,154,0.07)");
+    fog.addColorStop(1, "rgba(60,190,150,0.16)");
+    ctx.fillStyle = fog;
+    ctx.fillRect(0, GROUND_Y - 250, W, 256);
+  }
+
+  function drawTree(x, baseY, s) {
+    /* 主干：上细下粗 */
+    ctx.fillStyle = "#08272b";
+    ctx.beginPath();
+    ctx.moveTo(x - 5 * s, baseY - 300 * s);
+    ctx.lineTo(x + 5 * s, baseY - 300 * s);
+    ctx.lineTo(x + 13 * s, baseY);
+    ctx.lineTo(x - 13 * s, baseY);
+    ctx.closePath();
+    ctx.fill();
+    /* 三层下垂枝 */
+    for (let b = 0; b < 3; b++) {
+      const by = baseY - (176 + b * 52) * s;
+      const dir = b % 2 ? 1 : -1;
+      const len = (74 + b * 26) * s;
+      ctx.beginPath();
+      ctx.moveTo(x - 4 * s, by + 9 * s);
+      ctx.quadraticCurveTo(x + dir * len * 0.55, by - 10 * s, x + dir * len, by + 26 * s);
+      ctx.lineTo(x + dir * len * 0.94, by + 34 * s);
+      ctx.quadraticCurveTo(x + dir * len * 0.5, by - 2 * s, x - 4 * s, by + 20 * s);
+      ctx.closePath();
+      ctx.fill();
+    }
+    /* 树冠：几团重叠的叶团 */
+    ctx.fillStyle = "#0a3134";
+    const crown = [
+      [0, -318, 62], [-46, -286, 46], [44, -292, 50], [-20, -344, 40], [26, -336, 38]
+    ];
+    for (let i = 0; i < crown.length; i++) {
+      const c = crown[i];
+      ctx.beginPath();
+      ctx.ellipse(x + c[0] * s, baseY + c[1] * s, c[2] * s, c[2] * 0.72 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    /* 叶缘的一点冷光 */
+    ctx.fillStyle = "rgba(47,224,154,.10)";
+    ctx.beginPath();
+    ctx.ellipse(x - 22 * s, baseY - 344 * s, 44 * s, 16 * s, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawGround() {
+    /* 深渊底色：整条地面带先铺黑，缝隙自然成为深坑 */
+    const abyss = ctx.createLinearGradient(0, GROUND_Y - 10, 0, H);
+    abyss.addColorStop(0, "#061512");
+    abyss.addColorStop(0.4, "#030c0a");
+    abyss.addColorStop(1, "#010605");
+    ctx.fillStyle = abyss;
+    ctx.fillRect(0, GROUND_Y - 10, W, H - GROUND_Y + 10);
+    /* 坑底雾气 */
+    const pitFog = ctx.createLinearGradient(0, GROUND_Y, 0, H);
+    pitFog.addColorStop(0, "rgba(47,224,154,.10)");
+    pitFog.addColorStop(0.35, "rgba(47,224,154,.02)");
+    pitFog.addColorStop(1, "rgba(47,224,154,0)");
+    ctx.fillStyle = pitFog;
+    ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+
+    for (const g of grounds) {
+      const x1 = g.x1 - scrollX, x2 = g.x2 - scrollX;
+      if (x2 < -60 || x1 > W + 60) continue;
+      const w = x2 - x1;
+
+      /* 土体 */
+      const soil = ctx.createLinearGradient(0, GROUND_Y, 0, H);
+      soil.addColorStop(0, "#1d4a36");
+      soil.addColorStop(0.55, "#143a2b");
+      soil.addColorStop(1, "#0a2019");
+      ctx.fillStyle = soil;
+      ctx.fillRect(x1, GROUND_Y, w, H - GROUND_Y);
+
+      /* 砖纹 */
+      ctx.fillStyle = "rgba(90,190,145,0.13)";
+      for (let y = GROUND_Y + 22; y < H; y += 26) {
+        for (let bx = x1 + (((y / 26) | 0) % 2 ? 0 : 27); bx < x2; bx += 54) {
+          const bw = Math.min(48, x2 - bx);
+          if (bw > 4) ctx.fillRect(bx, y, bw, 4);
+        }
+      }
+      /* 竖向砖缝 */
+      ctx.fillStyle = "rgba(10,32,25,.5)";
+      for (let bx = x1 + 54; bx < x2; bx += 54) {
+        ctx.fillRect(bx, GROUND_Y + 22, 2, H - GROUND_Y);
+      }
+
+      /* 苔藓层 */
+      ctx.fillStyle = "#1d5f45";
+      ctx.fillRect(x1, GROUND_Y - 6, w, 10);
+      ctx.fillStyle = PAL.C;
+      ctx.fillRect(x1, GROUND_Y - 10, w, 8);
+      ctx.fillStyle = PAL.neon;
+      ctx.fillRect(x1, GROUND_Y - 11, w, 3);
+      /* 草叶 */
+      ctx.fillStyle = "#46b784";
+      for (let bx = x1 + 8; bx < x2 - 4; bx += 28) {
+        const h = 4 + ((bx * 7) % 10);
+        ctx.fillRect(bx, GROUND_Y - 10 - h, 3, h);
+      }
+      /* 地表暗边（与坑分开） */
+      ctx.fillStyle = "rgba(0,0,0,.35)";
+      ctx.fillRect(x1, GROUND_Y + 1, w, 4);
+
+      /* 端头断面：金边 + 断面岩层 */
+      ctx.fillStyle = "#2c6b50";
+      ctx.fillRect(x1, GROUND_Y - 6, 6, H - GROUND_Y);
+      ctx.fillRect(x2 - 6, GROUND_Y - 6, 6, H - GROUND_Y);
+      ctx.fillStyle = PAL.H;
+      ctx.fillRect(x1, GROUND_Y - 12, 4, 12);
+      ctx.fillRect(x2 - 4, GROUND_Y - 12, 4, 12);
+    }
+  }
+
+  function drawPlatforms() {
+    for (const p of plats) {
+      const x = p.x1 - scrollX, w = p.x2 - p.x1, y = p.y;
+      if (x + w < -60 || x > W + 60) continue;
+
+      /* 垂下的藤蔓（先画，压在石台底下） */
+      for (let i = 0; i < 3; i++) {
+        const vx = x + 20 + i * Math.max(24, (w - 40) / 2);
+        const len = 20 + ((i * 37) % 28);
+        const sway = Math.sin(time * 1.4 + i * 1.7) * 2.5;
+        ctx.fillStyle = i % 2 ? "#1d5b41" : "#17492f";
+        ctx.fillRect(vx, y + 22, 3, len);
+        ctx.fillRect(vx + sway - 1, y + 22 + len - 5, 4, 6);
+      }
+
+      /* 台体：深层 */
+      ctx.fillStyle = "#0e2a20";
+      ctx.fillRect(x, y + 20, w, 7);
+      ctx.fillStyle = "#173a2c";
+      ctx.fillRect(x, y, w, 21);
+      ctx.fillStyle = "#22523c";
+      ctx.fillRect(x + 5, y + 4, w - 10, 13);
+      /* 砖缝 */
+      ctx.fillStyle = "rgba(0,0,0,.28)";
+      for (let bx = x + 34; bx < x + w - 8; bx += 38) ctx.fillRect(bx, y + 4, 3, 13);
+      /* 苔藓顶面 */
+      ctx.fillStyle = PAL.C;
+      ctx.fillRect(x, y - 4, w, 7);
+      ctx.fillStyle = PAL.neon;
+      ctx.fillRect(x, y - 4, w, 2);
+      /* 草叶 */
+      for (let bx = x + 6; bx < x + w - 6; bx += 13) {
+        const hh = 4 + ((bx * 7) % 5);
+        ctx.fillStyle = bx % 3 ? "#2fe09a" : "#8cf2c4";
+        ctx.fillRect(bx, y - 4 - hh, 2, hh);
+      }
+      /* 金饰铆钉 */
+      ctx.fillStyle = PAL.H;
+      for (let bx = x + 14; bx < x + w - 10; bx += 46) ctx.fillRect(bx, y + 9, 7, 3);
+      /* 端头断口 */
+      ctx.fillStyle = PAL.gold;
+      ctx.fillRect(x - 2, y - 4, 3, 25);
+      ctx.fillRect(x + w - 1, y - 4, 3, 25);
+    }
+  }
+
+  function drawEnts() {
+    for (const e of ents) {
+      if (!e.alive && e.type !== "coin" && e.type !== "energy") continue;
+      if (e.type === "spike") drawSpike(ctx, e.x - scrollX, GROUND_Y, e.w);
+      else if (e.type === "pillar") drawPillar(ctx, { x: e.x - scrollX, hp: e.hp }, time);
+      else if (e.type === "bird") drawBird(ctx, { x: e.x - scrollX, y: e.y, ph: e.ph }, time);
+      else if (e.type === "coin") drawCoin(ctx, { x: e.x - scrollX, y: e.y, ph: e.ph }, time);
+      else if (e.type === "energy") drawEnergy(ctx, { x: e.x - scrollX, y: e.y, ph: e.ph }, time);
+    }
+  }
+
+  function drawShots() {
+    for (const s of shots) {
+      const x = s.x - scrollX;
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = PAL.cyan;
+      ctx.beginPath(); ctx.arc(x, s.y, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = PAL.G;
+      ctx.beginPath(); ctx.arc(x, s.y, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(x + 2, s.y - 2, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawParts() {
+    for (const p of parts) {
+      const t = p.life / p.max;
+      ctx.globalAlpha = clamp(t * 1.4, 0, 1);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - scrollX, p.y, p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawFloats() {
+    for (const f of floats) {
+      const a = clamp(f.life / f.max * 1.6, 0, 1);
+      ctx.globalAlpha = a;
+      ctx.font = f.size + 'px "Press Start 2P", "Noto Sans SC", monospace';
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#04120d";
+      ctx.fillText(f.text, f.x - scrollX + 2, f.y + 2);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x - scrollX, f.y);
+      ctx.globalAlpha = 1;
+    }
+    ctx.textAlign = "left";
+  }
+
+  function heart(g, x, y, s, color) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(x - s * 0.22, y, s * 0.3, Math.PI, 0);
+    g.arc(x + s * 0.22, y, s * 0.3, Math.PI, 0);
+    g.lineTo(x, y + s * 0.66);
+    g.closePath();
+    g.fill();
+  }
+
+  function drawHUD() {
+    /* 血量 */
+    for (let i = 0; i < 3; i++) {
+      const x = 96 + i * 44, y = 40;
+      if (i < hearts) {
+        ctx.globalAlpha = 0.35;
+        heart(ctx, x, y, 30, "#ff8f7a");
+        ctx.globalAlpha = 1;
+        heart(ctx, x, y, 24, PAL.red);
+        ctx.fillStyle = "#ffb3a6";
+        ctx.fillRect(x - 7, y - 6, 5, 4);
+      } else {
+        heart(ctx, x, y, 24, "rgba(60,110,88,0.5)");
+      }
+    }
+
+    /* 炮弹能量 */
+    for (let i = 0; i < MAX_AMMO; i++) {
+      const x = 100 + i * 30, y = 84;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = i < ammo ? PAL.cyan : "rgba(60,110,88,0.55)";
+      ctx.fillRect(-8, -8, 16, 16);
+      if (i < ammo) {
+        ctx.fillStyle = "rgba(255,255,255,.75)";
+        ctx.fillRect(-7, -7, 6, 6);
+      }
+      ctx.restore();
+    }
+
+    /* 金箔 */
+    const cx = 100, cy = 124;
+    ctx.fillStyle = PAL.H;
+    ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = PAL.G;
+    ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#8a6420";
+    ctx.fillRect(cx - 2, cy - 3, 4, 6);
+    ctx.font = '14px "Press Start 2P", monospace';
+    ctx.fillStyle = "#fff";
+    ctx.fillText("x " + coins, cx + 20, cy + 6);
+
+    /* 距离 */
+    ctx.font = '30px "Press Start 2P", "Noto Sans SC", monospace';
+    ctx.fillStyle = "#04120d";
+    ctx.fillText(String(Math.floor(distance)).padStart(3, "0") + "m", 38, H - 34);
+    ctx.fillStyle = PAL.gold;
+    ctx.fillText(String(Math.floor(distance)).padStart(3, "0") + "m", 36, H - 36);
+
+    /* 最佳 */
+    ctx.font = '9px "Press Start 2P", monospace';
+    ctx.fillStyle = "rgba(230,193,90,.65)";
+    ctx.fillText("BEST " + best + "m", 38, H - 58);
+
+    /* 冲刺提示 */
+    if (boosting && state === "play") {
+      ctx.font = '12px "Press Start 2P", monospace';
+      ctx.fillStyle = PAL.neon;
+      ctx.globalAlpha = 0.7 + 0.3 * Math.sin(time * 12);
+      ctx.fillText("DASH", PLAYER_X - 22, player.y - 168);
+      ctx.globalAlpha = 1;
+    }
+
+    /* 受伤闪红 */
+    if (hitFlash > 0) {
+      ctx.fillStyle = "rgba(255,60,40," + (hitFlash * 0.5) + ")";
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function draw() {
+    ctx.save();
+    if (shake > 0) {
+      ctx.translate(rnd(-shake, shake) * 0.5, rnd(-shake, shake) * 0.5);
+    }
+
+    drawBackground();
+    drawPlatforms();
+    drawGround();
+    drawEnts();
+    drawShots();
+    drawParts();
+
+    /* 玩家 */
+    if (state !== "over" || hearts > 0) {
+      let mode = "run";
+      if (!player.onGround) mode = "jump";
+      if (player.hurtT > 0) mode = "hurt";
+      const blink = player.invuln > 0 && Math.floor(time * 18) % 2 === 0;
+      if (!blink) {
+        if (boosting && state === "play") {
+          ctx.globalAlpha = 0.22;
+          drawDoll(ctx, PLAYER_X - 30, player.y, player.runT, mode, false);
+          ctx.globalAlpha = 1;
+        }
+        drawDoll(ctx, PLAYER_X, player.y, player.runT, mode, player.hurtT > 0);
+      }
+    }
+
+    drawFloats();
+    drawHUD();
+    ctx.restore();
+  }
+
+  /* ---------------- 生命周期 ---------------- */
+  function reset() {
+    scrollX = 0; speed = BASE_SPEED; distance = 0; score = 0; coins = 0;
+    hearts = 3; ammo = MAX_AMMO; regenT = 0; fireCd = 0;
+    grounds = [{ x1: -400, x2: 1350 }]; plats = []; ents = []; shots = []; parts = []; floats = [];
+    genX = 1360; shake = 0; hitFlash = 0; boosting = false;
+    player.y = GROUND_Y; player.vy = 0; player.onGround = true; player.airJumps = 1;
+    player.runT = 0; player.invuln = 0; player.hurtT = 0; player.dustT = 0;
+    time = 0;
+    ensureWorld();
+  }
+
+  function start() {
+    reset();
+    state = "play";
+    startT = 0;
+    SFX.start();
+  }
+
+  function pause() { if (state === "play") state = "paused"; }
+  function resume() { if (state === "paused") state = "play"; }
+
+  function gameOver() {
+    state = "over";
+    SFX.over();
+    if (distance > best) {
+      best = Math.floor(distance);
+      try { localStorage.setItem("brun_best", String(best)); } catch (e) {}
+    }
+    if (typeof onGameOver === "function") {
+      onGameOver({ score: score, distance: Math.floor(distance), coins: coins, best: best });
+    }
+  }
+
+  let onGameOver = null;
+  function setGameOverHandler(fn) { onGameOver = fn; }
+
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - last) / 1000 || 0);
+    last = ts;
+    if (state === "play") update(dt);
+    else if (state === "over") {
+      /* 结束后仍推动粒子 */
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i];
+        p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt;
+        if (p.life <= 0) parts.splice(i, 1);
+      }
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  reset();
+  requestAnimationFrame((ts) => { last = ts; loop(ts); });
+
+  return {
+    start, pause, resume, reset, jump, fire, setBoost,
+    setGameOverHandler,
+    get state() { return state; },
+    get stats() { return { score, distance: Math.floor(distance), coins, best, hearts, ammo }; }
+  };
+})();
+/* ============================================================
+   手势识别 + 界面接线
+   握拳 = 冲刺 · 张手（边沿）= 跳跃 · 食指单指（持续）= 开炮
+   ============================================================ */
+const Hand = (function () {
+  const MP_VERSION = "0.4.1675469240";
+  const CONNS = [
+    [0, 1], [1, 2], [2, 3], [3, 4],
+    [0, 5], [5, 6], [6, 7], [7, 8],
+    [5, 9], [9, 10], [10, 11], [11, 12],
+    [9, 13], [13, 14], [14, 15], [15, 16],
+    [13, 17], [17, 18], [18, 19], [19, 20],
+    [0, 17]
+  ];
+
+  let video, octx, hands, stream = null, running = false;
+  let prevPalm = false, prevPoint = false, palmLock = 0;
+  let lastFound = 0, cur = "none";
+
+  const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  async function start(opts) {
+    video = opts.video;
+    const overlay = opts.overlay;
+    octx = overlay.getContext("2d");
+    overlay.width = 320; overlay.height = 240;
+
+    if (typeof Hands === "undefined") throw new Error("MediaPipe 未加载（网络受限）");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("浏览器不支持摄像头");
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
+      audio: false
+    });
+    video.srcObject = stream;
+    await video.play();
+
+    hands = new Hands({
+      locateFile: (f) => "https://cdn.jsdelivr.net/npm/@mediapipe/hands@" + MP_VERSION + "/" + f
+    });
+    hands.setOptions({
+      maxNumHands: 1,
+      modelComplexity: 0,
+      minDetectionConfidence: 0.6,
+      minTrackingConfidence: 0.5,
+      selfieMode: false
+    });
+    hands.onResults(onResults);
+    running = true;
+    if (opts.onReady) opts.onReady();
+    pump();
+  }
+
+  async function pump() {
+    if (!running) return;
+    if (video.readyState >= 2) {
+      try { await hands.send({ image: video }); } catch (e) {}
+    }
+    requestAnimationFrame(pump);
+  }
+
+  function onResults(res) {
+    const lm = res.multiHandLandmarks && res.multiHandLandmarks[0];
+    drawSkeleton(lm);
+    if (!lm) {
+      if (running) {
+        Engine.setBoost(false);
+        prevPalm = prevPoint = false;
+        cur = "none";
+        if (typeof onGesture === "function") onGesture(null, "none");
+      }
+      return;
+    }
+    lastFound = performance.now();
+
+    const ext = [8, 12, 16, 20].map((tip, i) => {
+      const pip = tip - 3;
+      return d(lm[tip], lm[0]) > d(lm[pip], lm[0]) * 1.15;
+    });
+    const count = ext.filter(Boolean).length;
+    const isPalm = count >= 4;
+    const isFist = count === 0;
+    const isPoint = ext[0] && !ext[1] && !ext[2] && !ext[3];
+
+    const now = performance.now();
+    if (Engine.state === "play") {
+      if (isPalm && !prevPalm && now - palmLock > 240) {
+        palmLock = now;
+        Engine.jump();
+      }
+      if (isPoint) Engine.fire();
+      Engine.setBoost(isFist);
+    } else {
+      Engine.setBoost(false);
+    }
+
+    prevPalm = isPalm;
+    prevPoint = isPoint;
+    cur = isPalm ? "palm" : isFist ? "fist" : isPoint ? "point" : "none";
+    if (typeof onGesture === "function") onGesture(cur, cur);
+  }
+
+  function drawSkeleton(lm) {
+    const w = 320, h = 240;
+    octx.clearRect(0, 0, w, h);
+    if (!lm) return;
+    const PX = (p) => (1 - p.x) * w;
+    const PY = (p) => p.y * h;
+
+    octx.lineWidth = 2.5;
+    octx.strokeStyle = cur === "point" ? "rgba(230,193,90,.9)" : "rgba(47,224,154,.85)";
+    octx.beginPath();
+    for (const [a, b] of CONNS) {
+      octx.moveTo(PX(lm[a]), PY(lm[a]));
+      octx.lineTo(PX(lm[b]), PY(lm[b]));
+    }
+    octx.stroke();
+
+    for (let i = 0; i < lm.length; i++) {
+      const big = i === 4 || i === 8;
+      octx.beginPath();
+      octx.arc(PX(lm[i]), PY(lm[i]), big ? 5 : 2.2, 0, Math.PI * 2);
+      octx.fillStyle = big ? "#e6c15a" : "#2fe09a";
+      octx.fill();
+    }
+  }
+
+  function stop() {
+    running = false;
+    if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+  }
+
+  return { start, stop, get running() { return running; } };
+})();
+
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const startOverlay = $("startOverlay");
+  const pauseOverlay = $("pauseOverlay");
+  const overOverlay = $("overOverlay");
+  const camStatus = $("camStatus");
+  const camWrap = $("camWrap");
+  const video = $("cam");
+  const camCanvas = $("camCanvas");
+  const startBtn = $("startBtn");
+  const keyBtn = $("keyBtn");
+  const gRun = $("gRun"), gJump = $("gJump"), gFire = $("gFire");
+
+  let mode = "none";           // hand | key
+  let camReady = false;
+
+  function setChip(el, on) { el.classList.toggle("on", !!on); }
+
+  window.onGesture = function (g) {
+    setChip(gRun, g === "fist");
+    setChip(gJump, g === "palm");
+    setChip(gFire, g === "point");
+    if (g === "palm") {
+      setChip(gJump, true);
+      setTimeout(() => { if (gJump.dataset.hand !== "1") gJump.classList.remove("on"); }, 180);
+    }
+  };
+
+  /* 手势在暂停/结束时也要亮灯，由 Hand 直接回调 */
+  const _origGesture = window.onGesture;
+  window.onGesture = function (g) {
+    _origGesture(g);
+  };
+
+  /* ---------------- 启动摄像头（静默预热） ---------------- */
+  async function warmCamera() {
+    camStatus.textContent = "正在连接摄像头…";
+    camStatus.className = "cam-status";
+    try {
+      await Hand.start({ video: video, overlay: camCanvas });
+      camReady = true;
+      mode = "hand";
+      camStatus.textContent = "手势已就绪 · 握拳冲刺，张手跳跃，食指开炮";
+      camStatus.className = "cam-status ok";
+      camWrap.classList.remove("hide");
+    } catch (err) {
+      camReady = false;
+      camWrap.classList.add("hide");
+      camStatus.textContent = "摄像头不可用（" + (err.message || "被拒绝") + "），可用键盘 / 鼠标模式";
+      camStatus.className = "cam-status warn";
+    }
+  }
+
+  function begin(useHand) {
+    SFX.unlock();
+    startOverlay.classList.add("hidden");
+    overOverlay.classList.add("hidden");
+    pauseOverlay.classList.add("hidden");
+    if (useHand && camReady) mode = "hand";
+    if (!useHand || !camReady) mode = "key";
+    Engine.start();
+  }
+
+  startBtn.addEventListener("click", () => begin(true));
+  keyBtn.addEventListener("click", () => begin(false));
+
+  Engine.setGameOverHandler((res) => {
+    $("ovScore").textContent = String(res.score);
+    $("ovDist").textContent = res.distance + "m";
+    $("ovCoin").textContent = String(res.coins);
+    $("ovBest").textContent = "最佳 " + res.best + "m";
+    $("overTitle").textContent =
+      res.distance >= 800 ? "跑得比神树还远" : res.distance >= 400 ? "青铜长廊已过一半" : "被阴面吞没了";
+    setTimeout(() => overOverlay.classList.remove("hidden"), 620);
+  });
+
+  $("againBtn").addEventListener("click", () => begin(true));
+  $("pauseBtn").addEventListener("click", togglePause);
+  $("resumeBtn").addEventListener("click", togglePause);
+  $("backBtn").addEventListener("click", () => { location.href = "抓娃娃.html"; });
+  $("pauseBackBtn").addEventListener("click", () => { location.href = "抓娃娃.html"; });
+  $("overBackBtn").addEventListener("click", () => { location.href = "抓娃娃.html"; });
+
+  function togglePause() {
+    if (Engine.state === "play") {
+      Engine.pause();
+      pauseOverlay.classList.remove("hidden");
+    } else if (Engine.state === "paused") {
+      Engine.resume();
+      pauseOverlay.classList.add("hidden");
+    }
+  }
+
+  /* ---------------- 键盘 ---------------- */
+  let boostKey = false;
+  window.addEventListener("keydown", (e) => {
+    if (e.repeat) {
+      if (e.code === "Space" || e.code === "ArrowUp") e.preventDefault();
+      return;
+    }
+    switch (e.code) {
+      case "Space": case "ArrowUp": case "KeyW":
+        e.preventDefault();
+        SFX.unlock();
+        Engine.jump();
+        break;
+      case "KeyJ": case "KeyF": case "KeyZ":
+        SFX.unlock();
+        Engine.fire();
+        break;
+      case "ArrowRight": case "KeyD": case "ShiftLeft": case "ShiftRight":
+        boostKey = true;
+        Engine.setBoost(true);
+        break;
+      case "KeyP": case "Escape":
+        togglePause();
+        break;
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    if (["ArrowRight", "KeyD", "ShiftLeft", "ShiftRight"].includes(e.code)) {
+      boostKey = false;
+      Engine.setBoost(false);
+    }
+  });
+
+  /* 点击画布 = 跳（鼠标 / 触屏） */
+  const canvas = $("game");
+  canvas.addEventListener("click", () => {
+    SFX.unlock();
+    if (mode === "key") Engine.jump();
+  });
+  canvas.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    if (mode === "key") Engine.fire();
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && Engine.state === "play") togglePause();
+  });
+
+  warmCamera();
+})();
+</script>
+</body>
+</html>

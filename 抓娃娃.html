@@ -487,8 +487,54 @@ body {
 }
 
 </style>
+<style>
+/* ===== OK 手势 → 青铜跑酷 ===== */
+.card.next .next-hint {
+  font-size: 12px; line-height: 1.7; color: #9fd8c2; margin: 0 0 10px;
+}
+.card.next .next-hint b { color: var(--yellow); }
+.ok-state {
+  margin: 0 0 7px; font-size: 11px; letter-spacing: .4px;
+  color: #7fb3a2; transition: color .2s;
+}
+.ok-state.hot { color: var(--yellow); text-shadow: 0 0 10px rgba(230, 193, 90, .55); }
+.ok-track {
+  position: relative; height: 8px; border-radius: 99px; margin-bottom: 10px;
+  background: rgba(47, 224, 154, .1);
+  border: 1px solid rgba(47, 224, 154, .25);
+  overflow: hidden;
+}
+.ok-track i {
+  display: block; height: 100%; width: 0%; border-radius: 99px;
+  background: linear-gradient(90deg, var(--neon), var(--cyan));
+  box-shadow: 0 0 10px rgba(47, 224, 154, .6);
+  transition: width .08s linear;
+}
+.chip.okon {
+  border-color: var(--yellow) !important;
+  background: var(--yellow) !important;
+  color: #241a04 !important;
+  box-shadow: 0 0 16px rgba(230, 193, 90, .5);
+}
+.cabinet-frame.ok-on {
+  box-shadow: 0 0 0 2px rgba(230, 193, 90, .85), 0 0 36px rgba(230, 193, 90, .4) !important;
+}
+.page-fade {
+  position: fixed; inset: 0; z-index: 999; opacity: 0; pointer-events: none;
+  background: #040c10; transition: opacity .5s ease;
+  display: flex; align-items: center; justify-content: center;
+}
+.page-fade.show { opacity: 1; pointer-events: auto; }
+.page-fade span {
+  font-family: "Press Start 2P", monospace; font-size: 13px; letter-spacing: 2px;
+  color: var(--neon); text-shadow: 0 0 18px rgba(47, 224, 154, .7);
+  animation: fadeBlink 1s steps(2, end) infinite;
+}
+@keyframes fadeBlink { 50% { opacity: .45; } }
+</style>
 </head>
 <body>
+  <div id="pageFade" class="page-fade"><span>LOADING · 青铜跑酷</span></div>
   <div class="crt-flicker"></div>
 
   <div class="app">
@@ -531,6 +577,7 @@ body {
           <div class="chips">
             <div id="chipMove" class="chip">✋ MOVE LEFT / RIGHT</div>
             <div id="chipPinch" class="chip">🤏 PINCH TO GRAB</div>
+            <div id="chipOk" class="chip">👌 OK TO RUN</div>
           </div>
         </div>
 
@@ -547,6 +594,18 @@ body {
           </div>
         </div>
 
+        <!-- 下一关：OK 手势进入跑酷 -->
+        <div class="card next">
+          <h3 class="card-title">NEXT STAGE · 👌</h3>
+          <p class="next-hint">
+            比出 <b>OK 手势</b>——拇指与食指捏成圈、其余三指伸直，保持约 1 秒，
+            铜娃娃就会跳进<b>「青铜跑酷」</b>。
+          </p>
+          <p id="okState" class="ok-state">等待 👌 手势…</p>
+          <div class="ok-track"><i id="okBar"></i></div>
+          <button id="runBtn" class="btn blue full">跑酷 ▶ RUNNER</button>
+        </div>
+
         <!-- 玩法说明 -->
         <div class="card">
           <h3 class="card-title">HOW TO PLAY:</h3>
@@ -556,6 +615,7 @@ body {
             <li>Use your <b>Index Finger</b> to move the claw.</li>
             <li>Pinch <b>thumb &amp; index</b> finger to drop the claw.</li>
             <li>Collect Sanxingdui bronze relics to score!</li>
+            <li>Hold an <b>OK sign</b> (👌) for 1s to enter <b>Bronze Runner</b>.</li>
           </ul>
           <div class="btn-row">
             <button id="shuffleBtn" class="btn blue">SHUFFLE</button>
@@ -1789,6 +1849,12 @@ const HandTracker = (function () {
   let ratioEMA = 1;
   let pinchOn = false;
   let lastFrame = 0;
+  /* OK 手势（👌）：拇指食指成圈 + 中指/无名指/小指伸直，保持 OK_HOLD 秒触发 */
+  const OK_HOLD = 0.9;
+  let okT = 0;
+  let okFired = false;
+  let okTs = performance.now();
+  let okBuf = [];
 
   function dist(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y);
@@ -1859,6 +1925,9 @@ const HandTracker = (function () {
 
     if (!lm) {
       pinchOn = false;
+      okT = 0;
+      okFired = false;
+      okBuf = [];
       onData({ found: false });
       return;
     }
@@ -1876,13 +1945,46 @@ const HandTracker = (function () {
     const handScale = dist(wrist, middleMcp) || 1;
     const ratio = dist(thumb, index) / handScale;
     ratioEMA = ratioEMA * 0.7 + ratio * 0.3;
-    if (!pinchOn && ratioEMA < 0.32) pinchOn = true;
+
+    /* ---- OK 手势判定 ---- */
+    const now = performance.now();
+    const dt = Math.min(0.12, Math.max(0, (now - okTs) / 1000));
+    okTs = now;
+
+    const PIP = [6, 10, 14, 18];
+    const TIP = [8, 12, 16, 20];
+    const up = [0, 1, 2, 3].map(
+      (i) => dist(lm[TIP[i]], wrist) > dist(lm[PIP[i]], wrist) * 1.12
+    );
+    const upOthers = (up[1] ? 1 : 0) + (up[2] ? 1 : 0) + (up[3] ? 1 : 0);
+    // 拇指食指成圈 + 食指弯下 + 其余三指至少两指伸直
+    const okNow = ratioEMA < 0.5 && !up[0] && upOthers >= 2;
+
+    // 滑动窗口抗抖：单帧抖动不会把进度清零
+    okBuf.push(okNow ? 1 : 0);
+    if (okBuf.length > 15) okBuf.shift();
+    let okHit = 0;
+    for (let i = 0; i < okBuf.length; i++) okHit += okBuf[i];
+    const okRaw = okHit >= Math.min(10, Math.ceil(okBuf.length * 0.7));
+
+    okT = okRaw ? Math.min(1.6, okT + dt) : Math.max(0, okT - dt * 0.9);
+    const okProgress = Math.min(1, okT / OK_HOLD);
+    const okDone = okProgress >= 1 && !okFired;
+    if (okDone) okFired = true;
+    if (okT <= 0) okFired = false;
+
+    // OK 期间抑制捏合，避免误判下爪
+    if (okRaw) pinchOn = false;
+    else if (!pinchOn && ratioEMA < 0.32) pinchOn = true;
     else if (pinchOn && ratioEMA > 0.45) pinchOn = false;
 
     onData({
       found: true,
       x: smoothX,
       pinch: pinchOn,
+      okRaw: okRaw,
+      okProgress: okProgress,
+      okDone: okDone,
       landmarks: lm,
     });
   }
@@ -1931,6 +2033,24 @@ const HandTracker = (function () {
       octx.lineWidth = 4;
       octx.stroke();
     }
+
+    // OK 手势进度环（画在拇指与食指之间）
+    if (okT > 0.02) {
+      const cx = (px(lm[4]) + px(lm[8])) / 2;
+      const cy = (py(lm[4]) + py(lm[8])) / 2;
+      const r = 26;
+      const prog = Math.min(1, okT / OK_HOLD);
+      octx.beginPath();
+      octx.arc(cx, cy, r, 0, Math.PI * 2);
+      octx.strokeStyle = "rgba(230,193,90,.28)";
+      octx.lineWidth = 5;
+      octx.stroke();
+      octx.beginPath();
+      octx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
+      octx.strokeStyle = "#e6c15a";
+      octx.lineWidth = 5;
+      octx.stroke();
+    }
   }
 
   function stop() {
@@ -1962,6 +2082,13 @@ const HandTracker = (function () {
   const statusText = document.getElementById("statusText");
   const chipMove = document.getElementById("chipMove");
   const chipPinch = document.getElementById("chipPinch");
+  const chipOk = document.getElementById("chipOk");
+  const okBar = document.getElementById("okBar");
+  const okState = document.getElementById("okState");
+  const runBtn = document.getElementById("runBtn");
+  const pageFade = document.getElementById("pageFade");
+  const cabinetFrame = document.querySelector(".cabinet-frame");
+  let runArmed = true;
   const startBtn = document.getElementById("startBtn");
   const mouseBtn = document.getElementById("mouseBtn");
   const shuffleBtn = document.getElementById("shuffleBtn");
@@ -1982,9 +2109,24 @@ const HandTracker = (function () {
     statusText.textContent = text;
   }
 
-  function setChips(moveActive, pinchActive) {
-    chipMove.classList.toggle("active", moveActive && !pinchActive);
+  function setChips(moveActive, pinchActive, okActive) {
+    chipMove.classList.toggle("active", moveActive && !pinchActive && !okActive);
     chipPinch.classList.toggle("pinch", pinchActive);
+    chipOk.classList.toggle("okon", !!okActive);
+  }
+
+  /* 进入跑酷：黑场过渡后跳转（同目录相对路径） */
+  function goRun() {
+    if (!runArmed) return;
+    runArmed = false;
+    try { SoundFX.start(); } catch (e) {}
+    /* 先释放摄像头，避免下一页抢不到设备 */
+    try { HandTracker.stop(); } catch (e) {}
+    var fadeEl = pageFade || document.getElementById("pageFade");
+    if (fadeEl) fadeEl.classList.add("show");
+    setTimeout(function () {
+      location.href = "青铜跑酷.html";
+    }, 720);
   }
 
   function onHandData(data) {
@@ -1993,11 +2135,28 @@ const HandTracker = (function () {
       setStatus(true, "HAND TRACKING ACTIVE");
       Game.setMove(data.x);
       Game.setPinch(data.pinch);
-      setChips(true, data.pinch);
+      setChips(true, data.pinch, data.okRaw);
+      if (okBar) okBar.style.width = Math.round((data.okProgress || 0) * 100) + "%";
+      if (okState) {
+        var p = data.okProgress || 0;
+        okState.textContent =
+          p > 0.02
+            ? "👌 识别中 " + Math.round(p * 100) + "% · 别动，保持住"
+            : "等待 👌 手势…（拇指食指成圈，其余手指伸直）";
+        okState.classList.toggle("hot", p > 0.02);
+      }
+      if (cabinetFrame) cabinetFrame.classList.toggle("ok-on", (data.okProgress || 0) > 0.04);
+      if (data.okDone) goRun();
     } else {
       setStatus(true, "SHOW YOUR HAND");
       Game.setPinch(false);
-      setChips(false, false);
+      setChips(false, false, false);
+      if (okBar) okBar.style.width = "0%";
+      if (okState) {
+        okState.textContent = "没检测到手 · 把手放进画面中央";
+        okState.classList.remove("hot");
+      }
+      if (cabinetFrame) cabinetFrame.classList.remove("ok-on");
     }
   }
 
@@ -2042,6 +2201,17 @@ const HandTracker = (function () {
   }
 
   startBtn.addEventListener("click", startHand);
+  if (runBtn) runBtn.addEventListener("click", goRun);
+  /* 兜底：按 O 键直接进入（用于确认跳转本身是否正常） */
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "o" || e.key === "O") goRun();
+  });
+  window.addEventListener("pageshow", function (e) {
+    if (e.persisted) {
+      if (pageFade) pageFade.classList.remove("show");
+      runArmed = true;
+    }
+  });
   mouseBtn.addEventListener("click", enterMouseMode);
 
   /* ---------------- 鼠标 / 触屏控制 ---------------- */
