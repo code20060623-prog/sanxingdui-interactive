@@ -493,6 +493,8 @@ body {
   font-size: 12px; line-height: 1.7; color: #9fd8c2; margin: 0 0 10px;
 }
 .card.next .next-hint b { color: var(--yellow); }
+.recam { display: none; margin-top: 9px; }
+.recam.show { display: block; }
 .ok-state {
   margin: 0 0 7px; font-size: 11px; letter-spacing: .4px;
   color: #7fb3a2; transition: color .2s;
@@ -579,6 +581,7 @@ body {
             <div id="chipPinch" class="chip">🤏 PINCH TO GRAB</div>
             <div id="chipOk" class="chip">👌 OK TO RUN</div>
           </div>
+          <button id="recamBtn" class="btn tiny full recam">⟳ RECONNECT CAMERA</button>
         </div>
 
         <!-- 手部预览 -->
@@ -2086,6 +2089,7 @@ const HandTracker = (function () {
   const okBar = document.getElementById("okBar");
   const okState = document.getElementById("okState");
   const runBtn = document.getElementById("runBtn");
+  const recamBtn = document.getElementById("recamBtn");
   const pageFade = document.getElementById("pageFade");
   const cabinetFrame = document.querySelector(".cabinet-frame");
   let runArmed = true;
@@ -2120,8 +2124,8 @@ const HandTracker = (function () {
     if (!runArmed) return;
     runArmed = false;
     try { SoundFX.start(); } catch (e) {}
-    /* 先释放摄像头，避免下一页抢不到设备 */
-    try { HandTracker.stop(); } catch (e) {}
+    /* 不在这里关闭摄像头：页面跳转时浏览器会自行释放。
+       提前 stop 一旦被打断（如跳转失败），会留下"摄像头已关但页面还在"的死状态。 */
     var fadeEl = pageFade || document.getElementById("pageFade");
     if (fadeEl) fadeEl.classList.add("show");
     setTimeout(function () {
@@ -2166,18 +2170,27 @@ const HandTracker = (function () {
     startBtn.disabled = true;
     startBtn.textContent = "LOADING CAMERA...";
     try {
-      await HandTracker.start({
-        video,
-        overlay: handCanvas,
-        onData: onHandData,
-        onStatus: (s) => {
-          if (s === "requesting") setStatus(false, "REQUESTING CAMERA...");
-          if (s === "running") setStatus(true, "HAND TRACKING ACTIVE");
-        },
-      });
+      await Promise.race([
+        HandTracker.start({
+          video,
+          overlay: handCanvas,
+          onData: onHandData,
+          onStatus: (s) => {
+            if (s === "requesting") setStatus(false, "REQUESTING CAMERA...");
+            if (s === "running") setStatus(true, "HAND TRACKING ACTIVE");
+          },
+        }),
+        new Promise((_, rej) =>
+          setTimeout(
+            () => rej(new Error("9 秒无响应，可能未授权或被其它程序占用")),
+            9000
+          )
+        ),
+      ]);
       mode = "hand";
       camPlaceholder.classList.add("hide");
       overlay.classList.add("hidden");
+      if (recamBtn) recamBtn.classList.remove("show");
       SoundFX.start();
     } catch (err) {
       console.warn("摄像头/手势启动失败：", err);
@@ -2186,6 +2199,7 @@ const HandTracker = (function () {
       camError.textContent =
         "摄像头不可用（" + (err.message || "被拒绝") + "），已切换鼠标模式";
       enterMouseMode();
+      setStatus(false, "CAMERA UNAVAILABLE · 点下方重连");
     }
   }
 
@@ -2197,6 +2211,7 @@ const HandTracker = (function () {
     camPlaceholder.classList.remove("hide");
     camPlaceholder.querySelector("span").textContent = "MOUSE MODE";
     overlay.classList.add("hidden");
+    if (recamBtn) recamBtn.classList.add("show");
     SoundFX.start();
   }
 
@@ -2213,6 +2228,15 @@ const HandTracker = (function () {
     }
   });
   mouseBtn.addEventListener("click", enterMouseMode);
+
+  /* 重新请求摄像头（浏览器拒绝过 / 被其它页面占用时用） */
+  if (recamBtn) recamBtn.addEventListener("click", function () {
+    if (mode === "hand") return;
+    startBtn.disabled = false;
+    startBtn.textContent = "▶ ENABLE CAMERA & START";
+    setStatus(false, "REQUESTING CAMERA...");
+    startHand();
+  });
 
   /* ---------------- 鼠标 / 触屏控制 ---------------- */
   function nxFromClient(clientX) {

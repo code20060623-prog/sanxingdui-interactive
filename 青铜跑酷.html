@@ -1837,11 +1837,16 @@ const Hand = (function () {
   };
 
   /* ---------------- 启动摄像头（静默预热） ---------------- */
-  async function warmCamera() {
+  async function warmCamera(waitMs) {
     camStatus.textContent = "正在连接摄像头…";
     camStatus.className = "cam-status";
     try {
-      await Hand.start({ video: video, overlay: camCanvas });
+      await Promise.race([
+        Hand.start({ video: video, overlay: camCanvas }),
+        new Promise((_, rej) =>
+          setTimeout(() => rej(new Error("等待授权超时")), waitMs || 8000)
+        )
+      ]);
       camReady = true;
       mode = "hand";
       camStatus.textContent = "手势已就绪 · 握拳冲刺，张手跳跃，食指开炮";
@@ -1850,13 +1855,19 @@ const Hand = (function () {
     } catch (err) {
       camReady = false;
       camWrap.classList.add("hide");
-      camStatus.textContent = "摄像头不可用（" + (err.message || "被拒绝") + "），可用键盘 / 鼠标模式";
+      camStatus.textContent = "摄像头不可用（" + (err.message || "被拒绝") + "）。可再点一次「开启摄像头」重试，或先用键盘 / 鼠标模式";
       camStatus.className = "cam-status warn";
     }
   }
 
-  function begin(useHand) {
+  async function begin(useHand) {
     SFX.unlock();
+    /* 摄像头没就绪时再试一次（可能刚被别的页面让出来） */
+    if (useHand && !camReady) {
+      startBtn.textContent = "正在连接摄像头…";
+      await warmCamera(3500);
+      startBtn.textContent = "▶ 开启摄像头 · 手势开跑";
+    }
     startOverlay.classList.add("hidden");
     overOverlay.classList.add("hidden");
     pauseOverlay.classList.add("hidden");
