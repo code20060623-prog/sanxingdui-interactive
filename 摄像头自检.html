@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>摄像头自检 · 三星堆交互</title>
+<style>
+  :root{--bg:#050f0d;--card:#0a1a16;--line:#1d4a3a;--neon:#2fe09a;--cyan:#37e0d0;--yellow:#e6c15a;--red:#ff5a4e;--txt:#bfeed8}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 50% -10%,#0d2a24,#040b0a 70%);
+       color:var(--txt);font:14px/1.7 "Microsoft YaHei",system-ui,sans-serif;padding:28px 20px 60px}
+  .wrap{max-width:880px;margin:0 auto}
+  h1{font-size:20px;letter-spacing:1px;color:var(--neon);margin:0 0 6px}
+  .sub{color:#6f9f8d;font-size:12px;margin:0 0 20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed rgba(47,224,154,.12);font-size:13px}
+  .row:last-child{border:0}
+  .row b{font-weight:600;color:#8cf2c4}
+  .val{font-family:Consolas,monospace;color:#dff8ee;word-break:break-all;text-align:right}
+  .ok{color:var(--neon)!important}
+  .bad{color:var(--red)!important}
+  .warn{color:var(--yellow)!important}
+  button{appearance:none;border:0;border-radius:10px;padding:13px 26px;font-size:15px;font-weight:700;cursor:pointer;
+         background:linear-gradient(180deg,#37e08f,#1fae6d);color:#04211a;letter-spacing:1px}
+  button:disabled{opacity:.5;cursor:default}
+  video{width:100%;max-width:520px;border-radius:10px;border:1px solid var(--line);background:#000;display:none}
+  .tip{background:#251a06;border-left:3px solid var(--yellow);padding:10px 14px;border-radius:6px;font-size:13px;margin-top:12px;color:#f2dfae}
+  .tip b{color:var(--yellow)}
+  code{background:#08120f;padding:1px 6px;border-radius:4px;color:#8cf2c4;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>摄像头自检</h1>
+  <p class="sub">用来判断「摄像头打不开」是权限、设备还是占用问题。只请求本地摄像头，不上传任何画面。</p>
+
+  <div class="card">
+    <div class="row"><b>当前页面地址</b><span class="val" id="u">-</span></div>
+    <div class="row"><b>安全上下文</b><span class="val" id="sec">-</span></div>
+    <div class="row"><b>媒体接口</b><span class="val" id="api">-</span></div>
+    <div class="row"><b>检测结果</b><span class="val" id="res">未开始</span></div>
+    <div class="row"><b>错误代码</b><span class="val" id="err">-</span></div>
+  </div>
+
+  <div class="card">
+    <button id="go">开始检测摄像头</button>
+    <div style="margin-top:14px"><video id="v" playsinline autoplay muted></video></div>
+    <div id="hint"></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><b>为什么 file:// 下开不了</b><span class="val" style="max-width:62%;text-align:left;font-family:inherit;font-size:12px;color:#9fd8c2">
+      浏览器对本地文件的安全限制很严，摄像头权限常常不保存、或直接拒绝。</span></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  $("u").textContent = location.href.length > 52 ? location.href.slice(0, 52) + "…" : location.href;
+  $("sec").textContent = window.isSecureContext ? "是（secure context）" : "否";
+  $("sec").className = "val " + (window.isSecureContext ? "ok" : "warn");
+  $("api").textContent = (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+    ? "可用" : "不可用";
+  $("api").className = "val " + ((navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? "ok" : "bad");
+
+  var REASON = {
+    NotAllowedError: "权限被拒绝。点地址栏左侧的锁/摄像头图标 → 允许；或去浏览器设置里删掉对 file:// 的阻止记录。",
+    PermissionDeniedError: "权限被拒绝。同上。",
+    NotFoundError: "系统里没找到摄像头设备。检查设备是否插好、是否被禁用。",
+    DevicesNotFoundError: "系统里没找到摄像头设备。",
+    NotReadableError: "摄像头被别的程序占用了（微信视频、腾讯会议、其它浏览器标签页等）。关掉它们再试。",
+    TrackStartError: "摄像头被占用或驱动异常。",
+    OverconstrainedError: "分辨率参数不被支持。",
+    SecurityError: "安全上下文不允许调用摄像头。改用 http://localhost 打开。",
+    AbortError: "调用被中断，重试一次。"
+  };
+
+  $("go").addEventListener("click", async function () {
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = "检测中…";
+    $("res").textContent = "请求权限中…";
+    $("res").className = "val warn";
+    $("err").textContent = "-";
+    $("hint").innerHTML = "";
+
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("NO_API");
+      }
+      var stream = await Promise.race([
+        navigator.mediaDevices.getUserMedia({ video: true, audio: false }),
+        new Promise(function (_, rej) {
+          setTimeout(function () { rej({ name: "TimeoutError", message: "10 秒无响应" }); }, 10000);
+        })
+      ]);
+
+      var v = $("v");
+      v.srcObject = stream;
+      v.style.display = "block";
+      await v.play();
+
+      var track = stream.getVideoTracks()[0];
+      var st = track.getSettings ? track.getSettings() : {};
+      $("res").textContent = "成功 · " + (track.label || "摄像头") + " " +
+        (st.width || "") + "x" + (st.height || "");
+      $("res").className = "val ok";
+      $("err").textContent = "无";
+      $("hint").innerHTML = '<div class="tip"><b>摄像头正常。</b>看到画面就说明设备和权限都没问题，' +
+        '可以回到 <code>抓娃娃.html</code> 点「ENABLE CAMERA &amp; START」。</div>';
+    } catch (e) {
+      var name = (e && e.name) || "Unknown";
+      var msg = (e && e.message) || String(e);
+      $("res").textContent = "失败";
+      $("res").className = "val bad";
+      $("err").textContent = name + " · " + msg;
+      var why = REASON[name] || "未知错误，把这段错误代码发给我。";
+      var extra = "";
+      if (name === "NO_API") {
+        why = "当前页面拿不到媒体接口。请确认浏览器不是极速模式/兼容模式，且地址栏显示的是正常网址。";
+      }
+      if (location.protocol === "file:") {
+        extra = "当前是 <code>file://</code> 本地文件，权限经常被浏览器直接拒绝。" +
+          "最稳的做法是用本地服务器打开（http://localhost）。";
+      }
+      $("hint").innerHTML = '<div class="tip"><b>' + why + '</b>' +
+        (extra ? "<br>" + extra : "") + "</div>";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "再测一次";
+    }
+  });
+})();
+</script>
+</body>
+</html>
