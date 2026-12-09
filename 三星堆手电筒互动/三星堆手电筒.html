@@ -190,6 +190,12 @@
     #t3dHint { flex-direction:column; gap:4px; bottom:18px; font-size:11px; text-align:center; }
     #btn3dBack { top:12px; left:12px; font-size:12px; padding:4px 10px; }
   }
+
+/* 仅保留背景图自带文字：隐藏网页叠加文字，ENTER 保留为透明可点热区 */
+#wlBase { display:none; }
+#wlLit h1 { color:transparent; text-shadow:none; }
+#enterBtn { color:transparent; text-shadow:none; }
+#enterBtn.hand-hover { transform:none; }
 </style>
 </head>
 <body>
