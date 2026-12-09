@@ -385,22 +385,11 @@ fileInput.addEventListener('change', () => {
 
 /* ---------- 手势控制（MediaPipe Hands + 摄像头） ---------- */
 let hands = null, gestureOn = false, camStream = null, sending = false;
-let prevFist = false, fistCooldown = 0, tipHistory = [];
 let prevPeace = false, peaceCooldown = 0;
 const GAME_URL = '抓娃娃.html';
 function mpDist(a, b) {
   const dx = a.x - b.x, dy = a.y - b.y, dz = (a.z || 0) - (b.z || 0);
   return Math.sqrt(dx * dx + dy * dy + dz * dz);
-}
-/* 四指（食/中/无名/小）中至少三指弯曲，判定为握拳 */
-function isFist(lm) {
-  const w = lm[0];
-  let bent = 0;
-  const pairs = [[8, 5], [12, 9], [16, 13], [20, 17]];
-  for (const [tip, mcp] of pairs) {
-    if (mpDist(lm[tip], w) < mpDist(lm[mcp], w) * 1.1) bent++;
-  }
-  return bent >= 3;
 }
 /* 剪刀手✌：食指、中指伸直并分开，无名指、小指弯曲 */
 function isPeace(lm) {
@@ -418,11 +407,6 @@ function launchGame() {
   toast('检测到剪刀手，进入青铜抓娃娃机…');
   setTimeout(() => { window.location.href = GAME_URL; }, 600);
 }
-function expandedRect(el, pad) {
-  const b = el.getBoundingClientRect();
-  return { left: b.left - pad, right: b.right + pad, top: b.top - pad, bottom: b.bottom + pad };
-}
-function inRect(x, y, r) { return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }
 function onHand(results) {
   if (results.multiHandLandmarks && results.multiHandLandmarks.length) {
     const lm = results.multiHandLandmarks[0];
@@ -444,21 +428,7 @@ function onHand(results) {
     }
     prevPeace = peace;
     if (viewDetail.classList.contains('show')) return;
-    tipHistory.push({ x: px, y: py, t: now });
-    while (tipHistory.length && now - tipHistory[0].t > 350) tipHistory.shift();
-    const r = expandedRect(enterBtn, 70);
-    enterBtn.classList.toggle('hand-hover', inRect(px, py, r));
-    const fist = isFist(lm);
-    if (fist && !prevFist && now > fistCooldown) {
-      if (tipHistory.some(pt => inRect(pt.x, pt.y, r))) {
-        enterBtn.classList.remove('hand-hover');
-        enterBtn.click();
-        fistCooldown = now + 1500;
-      }
-    }
-    prevFist = fist;
   } else {
-    prevFist = false;
     prevPeace = false;
     t3d.handPresent = false;
   }
@@ -499,7 +469,7 @@ async function startGesture() {
     btnGesture.classList.add('active');
     setLabel(btnGesture, '关闭手势控制');
     detectLoop();
-    toast('食指指向哪里光照向哪里；握拳点 ENTER，比✌剪刀手进入抓娃娃机');
+    toast('食指指向哪里光照向哪里；比✌剪刀手进入抓娃娃机');
   } catch (err) {
     toast('无法访问摄像头，请检查浏览器权限；鼠标/触摸仍可控制');
   }
